@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivity;
-use App\Support\TestimonialCatalog;
+use App\Support\HomepageContent;
 use App\Support\WebsiteOverview;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -34,11 +34,8 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function preview(): View
+    public function preview(HomepageContent $homepage): View
     {
-        return view('home', [
-            'testimonials' => TestimonialCatalog::all(),
-            'adminPreview' => true,
-        ]);
+        return $homepage->render($homepage->published(), preview: true);
     }
 }

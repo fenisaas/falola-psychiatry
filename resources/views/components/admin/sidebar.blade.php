@@ -2,7 +2,7 @@
 
 @php
     $content = [
-        ['home', 'Homepage'],
+        ['home', 'Homepage', [], 'admin.homepage.edit'],
         ['person', 'About the Practice'],
         ['layers', 'Services', ['Service overview', 'Service pages']],
         ['video', 'Telepsychiatry'],

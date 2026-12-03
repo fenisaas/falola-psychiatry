@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { cmsMediaPicker, homepageEditor } from './homepage-editor';
 
 Alpine.data('adminShell', () => ({
     collapsed: localStorage.getItem('falola.admin.sidebar') === 'collapsed',
@@ -46,5 +47,8 @@ Alpine.data('adminPreview', () => ({
         this.observer?.disconnect();
     },
 }));
+
+Alpine.data('homepageEditor', homepageEditor);
+Alpine.data('cmsMediaPicker', cmsMediaPicker);
 
 Alpine.start();

@@ -19,10 +19,10 @@
         ];
 
         $actions = [
-            ['pencil', 'Edit Homepage'],
-            ['image', 'Manage Images'],
-            ['plus-circle', 'Add Testimonial'],
-            ['star', 'Update Insurance'],
+            ['pencil', 'Edit Homepage', route('admin.homepage.edit')],
+            ['image', 'Manage Images', null],
+            ['plus-circle', 'Add Testimonial', null],
+            ['star', 'Update Insurance', null],
         ];
     @endphp
 
@@ -57,15 +57,18 @@
         <div class="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-5">
             <x-admin.card title="Quick Actions" class="order-1">
                 <div class="grid gap-3 min-[375px]:grid-cols-2">
-                    @foreach ($actions as [$icon, $label])
-                        <div role="group" aria-label="{{ $label }} (upcoming)" class="flex min-h-14 items-center gap-2.5 rounded-xl border border-admin-line bg-linear-to-b from-white to-stone-50 px-3 py-2.5 sm:gap-3">
+                    @foreach ($actions as [$icon, $label, $href])
+                        @php($tag = $href ? 'a' : 'div')
+                        <{{ $tag }} @if ($href) href="{{ $href }}" @else role="group" aria-label="{{ $label }} (upcoming)" @endif @class(['flex min-h-14 items-center gap-2.5 rounded-xl border border-admin-line bg-linear-to-b from-white to-stone-50 px-3 py-2.5 sm:gap-3', 'hover:border-admin-forest/40 hover:bg-admin-mint' => $href])>
                             <x-admin.icon :name="$icon" class="size-6 text-admin-forest" />
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm leading-tight font-bold">{{ $label }}</p>
-                                <p class="mt-0.5 text-[0.6875rem] font-medium text-admin-muted">Upcoming</p>
+                                @unless ($href)
+                                    <p class="mt-0.5 text-[0.6875rem] font-medium text-admin-muted">Upcoming</p>
+                                @endunless
                             </div>
                             <x-admin.icon name="arrow" class="size-4 text-admin-forest/60 min-[375px]:max-sm:hidden" />
-                        </div>
+                        </{{ $tag }}>
                     @endforeach
                 </div>
             </x-admin.card>

@@ -6,8 +6,16 @@
         <span class="text-[0.625rem] font-semibold tracking-wide text-emerald-100/80">Upcoming</span>
     </div>
     @foreach ($items as [$icon, $name])
-        @php($children = $items[$loop->index][2] ?? [])
-        @if ($children === [])
+        @php
+            $children = $items[$loop->index][2] ?? [];
+            $destination = $items[$loop->index][3] ?? null;
+        @endphp
+        @if ($destination)
+            <a href="{{ route($destination) }}" @if (request()->routeIs('admin.homepage.*')) aria-current="page" @endif class="admin-sidebar-link hover:bg-white/10" title="{{ $name }}">
+                <x-admin.icon :name="$icon" />
+                <span class="admin-sidebar-label">{{ $name }}</span>
+            </a>
+        @elseif ($children === [])
             <span role="link" aria-disabled="true" class="admin-sidebar-link text-emerald-50/85" title="{{ $name }} (upcoming)">
                 <x-admin.icon :name="$icon" />
                 <span class="admin-sidebar-label">{{ $name }}<span class="sr-only"> (upcoming)</span></span>

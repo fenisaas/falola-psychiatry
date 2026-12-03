@@ -6,11 +6,13 @@
         <title>Falola Psychiatry Practice homepage preview</title>
         @fonts
         @vite('resources/css/app.css')
-        <style>
-            #main-content { display: flex; flex-direction: column; }
-            #main-content > [data-home-hero] { order: -1; }
-            html { overflow: hidden; }
-        </style>
+        @unless ($homepageEditorPreview ?? false)
+            <style>
+                #main-content { display: flex; flex-direction: column; }
+                #main-content > [data-home-hero] { order: -1; }
+                html { overflow: hidden; }
+            </style>
+        @endunless
     </head>
     <body class="bg-brand-ivory font-sans text-slate-900 antialiased" inert>
         <x-site.navigation />

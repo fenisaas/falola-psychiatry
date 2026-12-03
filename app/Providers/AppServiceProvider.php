@@ -35,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-administrators', $isOwner);
         Gate::define('view-admin-activity', $isOwner);
         Gate::define('manage-sensitive-settings', $isOwner);
+        Gate::define('publish-website-content', $isOwner);
         Gate::define('manage-website-content', fn (Administrator $administrator): bool => $administrator->active
             && ! $administrator->must_change_password && in_array($administrator->role, AdminRole::cases(), true));
 
@@ -52,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('challenge:'.$request->session()->get('admin.challenge.id', $request->session()->getId())),
         ]);
         RateLimiter::for('admin-security', fn (Request $request): Limit => Limit::perMinute(12)->by($request->user('admin')->getKey()));
+        RateLimiter::for('homepage-preview', fn (Request $request): Limit => Limit::perMinute(30)->by($request->user('admin')->getKey()));
+        RateLimiter::for('homepage-upload', fn (Request $request): Limit => Limit::perMinute(15)->by($request->user('admin')->getKey()));
 
         View::composer('components.site.navigation', function (ViewInstance $view) use ($tebra): void {
             $view->with('patientPortalUrl', $tebra->portalUrl());

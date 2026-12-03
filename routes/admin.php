@@ -4,9 +4,12 @@ use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\AdministratorsController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\HomepageController;
+use App\Http\Controllers\Admin\HomepageMediaController;
 use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\TwoFactorController;
+use App\Http\Controllers\CmsImageController;
 use App\Http\Middleware\AdminResponseHeaders;
 use App\Http\Middleware\EnsureAdministratorSession;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +31,19 @@ Route::prefix('admin')->name('admin.')->middleware(AdminResponseHeaders::class)-
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('preview', [DashboardController::class, 'preview'])->middleware('can:manage-website-content')->name('preview');
         Route::post('logout', [AuthController::class, 'destroy'])->name('logout');
+
+        Route::prefix('homepage')->name('homepage.')->middleware('can:manage-website-content')->group(function (): void {
+            Route::get('/', [HomepageController::class, 'edit'])->name('edit');
+            Route::put('draft', [HomepageController::class, 'draft'])->name('draft');
+            Route::post('publish', [HomepageController::class, 'publish'])->middleware('can:publish-website-content')->name('publish');
+            Route::get('preview', [HomepageController::class, 'preview'])->name('preview');
+            Route::post('preview', [HomepageController::class, 'workingPreview'])->middleware('throttle:homepage-preview')->name('preview.store');
+            Route::get('revisions', [HomepageController::class, 'history'])->name('history');
+            Route::post('revisions/{revision}/restore', [HomepageController::class, 'restore'])->whereNumber('revision')->name('restore');
+            Route::get('media', [HomepageMediaController::class, 'index'])->name('media.index');
+            Route::post('media', [HomepageMediaController::class, 'store'])->middleware('throttle:homepage-upload')->name('media.store');
+            Route::get('media/{media}', [CmsImageController::class, 'preview'])->whereNumber('media')->name('media.show');
+        });
 
         Route::get('profile', [ProfileController::class, 'show'])->name('profile');
         Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');

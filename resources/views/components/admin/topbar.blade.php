@@ -8,7 +8,14 @@
         <button type="button" class="hidden size-10 place-items-center rounded-lg text-admin-forest hover:bg-admin-mint lg:grid" aria-label="Toggle sidebar" aria-controls="admin-sidebar" :aria-expanded="(!collapsed).toString()" @click="toggleSidebar()">
             <x-admin.icon name="panel" />
         </button>
-        <span class="truncate text-xs font-bold tracking-wide text-admin-deep sm:text-sm lg:hidden">Website Administration</span>
+        @if (request()->routeIs('admin.homepage.*'))
+            <a href="{{ route('admin.dashboard') }}" class="hidden items-center gap-1.5 rounded-sm text-xs font-bold whitespace-nowrap text-admin-forest hover:underline sm:flex">
+                <x-admin.icon name="arrow" class="size-3.5 rotate-180" /> Back to Dashboard
+            </a>
+            <span class="truncate text-xs font-bold text-admin-ink sm:ml-2 sm:border-l sm:border-admin-line sm:pl-3">Homepage</span>
+        @else
+            <span class="truncate text-xs font-bold tracking-wide text-admin-deep sm:text-sm lg:hidden">Website Administration</span>
+        @endif
     </div>
 
     <div class="flex shrink-0 items-center gap-1 sm:gap-3 lg:gap-5">

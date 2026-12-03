@@ -36,5 +36,11 @@
         @case('lock') <rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/> @break
         @case('clock') <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/> @break
         @case('alert') <circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/> @break
+        @case('ellipsis') <path d="M5 12h.01m7 0h.01m7 0h.01" stroke-width="3"/> @break
+        @case('monitor') <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/> @break
+        @case('tablet') <rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/> @break
+        @case('mobile') <rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/> @break
+        @case('refresh') <path d="M20 7v5h-5M4 17v-5h5m-4.2-4a8 8 0 0 1 13-2L20 9M4 15l2.2 3a8 8 0 0 0 13-2"/> @break
+        @case('rocket') <path d="M4 15c2-6 8-10 16-11-1 8-5 14-11 16l-5-5Zm6 4-2 3-3-3m0-4-3-1 3-4 5-1"/><circle cx="15" cy="9" r="2"/> @break
     @endswitch
 </svg>

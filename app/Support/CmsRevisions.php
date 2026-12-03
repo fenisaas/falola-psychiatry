@@ -14,10 +14,67 @@ use Illuminate\Validation\ValidationException;
 final class CmsRevisions
 {
     /** @param list<array{key: string, fields: array<string, mixed>, media_ids?: list<int>}> $sections */
-    public function saveDraft(CmsPage $page, Administrator $actor, array $sections): CmsRevision
+    public function saveDraft(CmsPage $page, Administrator $actor, array $sections, ?string $expectedVersion = null): CmsRevision
     {
         Gate::forUser($actor)->authorize('manage-website-content');
 
+        $this->validateSections($sections);
+
+        return DB::transaction(function () use ($page, $actor, $sections, $expectedVersion): CmsRevision {
+            $this->lockPage($page);
+            $this->requireVersion($page, $expectedVersion);
+            $revision = $this->makeDraft($page, $actor, $sections);
+            AdminActivity::record('Saved draft', $page->title, $actor, 'draft', isContent: true);
+
+            return $revision;
+        }, attempts: 3);
+    }
+
+    /** @param list<array{key: string, fields: array<string, mixed>, media_ids?: list<int>}> $sections */
+    public function publishChanges(CmsPage $page, Administrator $actor, array $sections, string $expectedVersion): CmsRevision
+    {
+        Gate::forUser($actor)->authorize('publish-website-content');
+        $this->validateSections($sections);
+
+        return DB::transaction(function () use ($page, $actor, $sections, $expectedVersion): CmsRevision {
+            $this->lockPage($page);
+            $this->requireVersion($page, $expectedVersion);
+            $draft = $page->currentDraft()->first();
+
+            if ($draft === null || $draft->sections != $sections) {
+                $draft = $this->makeDraft($page, $actor, $sections);
+            }
+
+            $this->markPublished($page, $draft, $actor);
+            AdminActivity::record('Published revision', $page->title, $actor, 'published', isContent: true);
+
+            return $draft;
+        }, attempts: 3);
+    }
+
+    /** @param list<array{key: string, fields: array<string, mixed>, media_ids?: list<int>}> $sections */
+    public function initializePublished(CmsPage $page, array $sections): bool
+    {
+        $this->validateSections($sections);
+
+        return DB::transaction(function () use ($page, $sections): bool {
+            $this->lockPage($page);
+
+            if ($page->revisions()->exists()) {
+                return false;
+            }
+
+            $revision = $this->makeDraft($page, null, $sections);
+            $this->markPublished($page, $revision, null);
+            AdminActivity::record('Initialized published content', $page->title, publicationStatus: 'published', isContent: true);
+
+            return true;
+        }, attempts: 3);
+    }
+
+    /** @param list<array{key: string, fields: array<string, mixed>, media_ids?: list<int>}> $sections */
+    private function validateSections(array $sections): void
+    {
         Validator::make(['sections' => $sections], [
             'sections' => ['required', 'list', 'max:40'],
             'sections.*' => ['required', 'array:key,fields,media_ids'],
@@ -27,13 +84,6 @@ final class CmsRevisions
             'sections.*.media_ids.*' => ['required', 'integer', 'exists:cms_media,id'],
         ])->validate();
 
-        return DB::transaction(function () use ($page, $actor, $sections): CmsRevision {
-            $this->lockPage($page);
-            $revision = $this->makeDraft($page, $actor, $sections);
-            AdminActivity::record('Saved draft', $page->title, $actor, 'draft', isContent: true);
-
-            return $revision;
-        }, attempts: 3);
     }
 
     public function publish(CmsPage $page, CmsRevision $revision, Administrator $actor): CmsRevision
@@ -48,25 +98,20 @@ final class CmsRevisions
                 throw ValidationException::withMessages(['revision' => 'Publish the current draft for this page.']);
             }
 
-            $page->revisions()->where('status', 'published')->update(['status' => 'archived']);
-            $draft->forceFill([
-                'status' => 'published',
-                'published_at' => now(),
-                'published_by' => $actor->getKey(),
-            ])->save();
-
+            $this->markPublished($page, $draft, $actor);
             AdminActivity::record('Published revision', $page->title, $actor, 'published', isContent: true);
 
             return $draft;
         }, attempts: 3);
     }
 
-    public function restoreAsDraft(CmsPage $page, CmsRevision $revision, Administrator $actor): CmsRevision
+    public function restoreAsDraft(CmsPage $page, CmsRevision $revision, Administrator $actor, ?string $expectedVersion = null): CmsRevision
     {
         Gate::forUser($actor)->authorize('manage-website-content');
 
-        return DB::transaction(function () use ($page, $revision, $actor): CmsRevision {
+        return DB::transaction(function () use ($page, $revision, $actor, $expectedVersion): CmsRevision {
             $this->lockPage($page);
+            $this->requireVersion($page, $expectedVersion);
             $source = $page->revisions()->findOrFail($revision->getKey());
 
             $draft = $this->makeDraft($page, $actor, $source->sections, $source);
@@ -77,7 +122,7 @@ final class CmsRevisions
     }
 
     /** @param list<array{key: string, fields: array<string, mixed>, media_ids?: list<int>}> $sections */
-    private function makeDraft(CmsPage $page, Administrator $actor, array $sections, ?CmsRevision $source = null): CmsRevision
+    private function makeDraft(CmsPage $page, ?Administrator $actor, array $sections, ?CmsRevision $source = null): CmsRevision
     {
         $page->revisions()->where('status', 'draft')->update(['status' => 'archived']);
 
@@ -86,7 +131,7 @@ final class CmsRevisions
             'number' => ($page->revisions()->max('number') ?? 0) + 1,
             'sections' => $sections,
             'status' => 'draft',
-            'created_by' => $actor->getKey(),
+            'created_by' => $actor?->getKey(),
             'restored_from_id' => $source?->getKey(),
         ]);
         $page->revisions()->save($revision);
@@ -95,6 +140,25 @@ final class CmsRevisions
         $revision->media()->attach($mediaIds);
 
         return $revision;
+    }
+
+    private function markPublished(CmsPage $page, CmsRevision $revision, ?Administrator $actor): void
+    {
+        $page->revisions()->where('status', 'published')->update(['status' => 'archived']);
+        $revision->forceFill([
+            'status' => 'published',
+            'published_at' => now(),
+            'published_by' => $actor?->getKey(),
+        ])->save();
+    }
+
+    private function requireVersion(CmsPage $page, ?string $expectedVersion): void
+    {
+        if ($expectedVersion !== null && $page->revisions()->latest('number')->first()?->version() !== $expectedVersion) {
+            throw ValidationException::withMessages([
+                'version' => 'Another administrator saved or published a newer version. Reload the editor before continuing.',
+            ])->status(409);
+        }
     }
 
     private function lockPage(CmsPage $page): void

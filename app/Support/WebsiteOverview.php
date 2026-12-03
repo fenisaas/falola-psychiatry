@@ -14,7 +14,7 @@ final class WebsiteOverview
         'office-fees-policies', 'appointments', 'patient-portal', 'contact',
     ];
 
-    public function __construct(private readonly TebraIntegration $tebra) {}
+    public function __construct(private readonly TebraIntegration $tebra, private readonly HomepageContent $homepage) {}
 
     public function publishedPages(): int
     {
@@ -39,8 +39,10 @@ final class WebsiteOverview
     /** @return list<array{label: string, complete: bool, state: string, tone: string}> */
     public function checklist(): array
     {
-        $hasHomepage = Route::has('home') && View::exists('home')
-            && File::exists(public_path('images/home/hero-mountains.webp'));
+        $published = $this->homepage->published();
+        $hasHomepage = $published !== null
+            ? $published->media->isNotEmpty() && $published->media->every(fn ($image): bool => $image->isAvailable())
+            : Route::has('home') && View::exists('home') && File::exists(public_path('images/home/hero-mountains.webp'));
         $hasServices = Route::has(['services.index', 'services.show']) && View::exists('services.show')
             && ServicePageCatalog::slugs() !== [];
         $hasAddress = Route::has('contact') && filled(config('practice.address.line_1')) && filled(config('practice.address.city_state_zip'));
@@ -49,7 +51,7 @@ final class WebsiteOverview
         $hasTestimonials = TestimonialCatalog::all() !== [];
 
         return [
-            $this->item('Homepage content', $hasHomepage),
+            $this->item('Homepage content', $hasHomepage, $published === null ? 'Available · CMS setup pending' : 'CMS published'),
             $this->item('Services and service pages', $hasServices),
             $this->item('Office information and address', $hasAddress),
             $this->item('Appointment and patient portal links', $hasTebra, 'Configured', 'Configuration needed'),

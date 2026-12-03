@@ -1,16 +1,17 @@
 <?php
 
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\CmsImageController;
+use App\Http\Controllers\HomepageController;
 use App\Http\Controllers\PatientInformationController;
 use App\Http\Controllers\PatientPortalController;
 use App\Http\Controllers\ServiceController;
 use App\Support\PracticePolicyCatalog;
-use App\Support\TestimonialCatalog;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'home', [
-    'testimonials' => TestimonialCatalog::all(),
-])->name('home');
+Route::get('/', HomepageController::class)->name('home');
+
+Route::get('/cms-media/{media}', [CmsImageController::class, 'show'])->whereNumber('media')->name('cms-media.show');
 
 Route::view('/about', 'about')->name('about');
 

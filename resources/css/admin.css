@@ -1,0 +1,170 @@
+@import 'tailwindcss' source(none);
+
+@source '../views/admin';
+@source '../views/components/admin';
+@source '../js/admin.js';
+
+@theme {
+    --font-sans: var(--font-dm-sans, 'DM Sans', Arial, sans-serif);
+    --font-serif: var(--font-dm-serif-display, 'DM Serif Display', Georgia, serif);
+    --color-admin-forest: #004b36;
+    --color-admin-deep: #073a2c;
+    --color-admin-ink: #111b2b;
+    --color-admin-muted: #4e5b6a;
+    --color-admin-line: #e6e4df;
+    --color-admin-mint: #e8f4e9;
+    --color-admin-workspace: #f6f3ef;
+    --shadow-admin-card: 0 2px 3px #392f2410, 0 7px 15px #392f2409;
+}
+
+@layer base {
+    body {
+        text-rendering: optimizeLegibility;
+    }
+
+    :focus-visible {
+        outline: 2px solid #11855f;
+        outline-offset: 3px;
+    }
+
+    summary {
+        list-style: none;
+    }
+
+    summary::-webkit-details-marker {
+        display: none;
+    }
+
+    ::selection {
+        background: #d5efdb;
+        color: #073a2c;
+    }
+}
+
+@layer components {
+    .admin-shell {
+        --sidebar-width: clamp(14rem, 18vw, 19rem);
+        min-height: 100dvh;
+        background: linear-gradient(155deg, #f8f6f4 8%, #f5f1eb 92%);
+    }
+
+    .admin-sidebar {
+        background: linear-gradient(141deg, #034337 0%, #042e28 74%, #032a24 100%);
+        scrollbar-width: thin;
+        scrollbar-color: #578077 transparent;
+    }
+
+    .admin-sidebar :focus-visible {
+        outline-color: #c8edda;
+    }
+
+    .admin-sidebar-brand {
+        filter: grayscale(1) invert(1) contrast(18);
+        mix-blend-mode: screen;
+    }
+
+    .admin-sidebar-link {
+        @apply flex min-h-9 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-[0.875rem] leading-tight;
+    }
+
+    .admin-sidebar-link[aria-current='page'] {
+        background: linear-gradient(105deg, #3a7163, #376d60);
+        box-shadow: inset 0 1px 2px #ffffff18;
+        color: white;
+        font-weight: 700;
+    }
+
+    .admin-main {
+        @apply mx-auto w-full max-w-[112rem] px-3.5 pt-5 pb-8 sm:px-6 xl:px-8 2xl:px-10;
+    }
+
+    .admin-card {
+        @apply min-w-0 rounded-2xl border border-admin-line bg-white p-4 shadow-admin-card sm:p-5;
+    }
+
+    .admin-icon-tile {
+        @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-admin-mint text-admin-forest;
+    }
+
+    .admin-preview {
+        aspect-ratio: 2.95;
+    }
+
+    .admin-preview iframe {
+        height: 660px;
+        width: 1440px;
+        max-width: none;
+        transform: scale(var(--preview-scale, .25));
+        transform-origin: top left;
+        pointer-events: none;
+    }
+
+    .admin-drawer {
+        max-width: min(calc(100vw - 2rem), 19rem);
+        max-height: none;
+    }
+
+    .admin-drawer::backdrop,
+    .admin-modal::backdrop {
+        background: #031e1ad0;
+    }
+
+    .admin-drawer .admin-sidebar-link {
+        min-height: 2.75rem;
+    }
+
+    .admin-auth-background {
+        background: radial-gradient(ellipse at 46% 2%, #e2eee5, transparent 60%), #f6f3ef;
+    }
+
+    @media (min-width: 1024px) {
+        .admin-shell {
+            display: grid;
+            grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        }
+
+        .admin-shell[data-collapsed='true'] {
+            --sidebar-width: 4.5rem;
+        }
+
+        .admin-shell[data-collapsed='true'] .admin-sidebar-label {
+            @apply sr-only;
+        }
+
+        .admin-shell[data-collapsed='true'] .admin-sidebar-link {
+            justify-content: center;
+            min-height: 2.5rem;
+            padding-inline: 0;
+        }
+
+        .admin-shell[data-collapsed='true'] .admin-sidebar-submenu {
+            display: none;
+        }
+
+        .admin-shell[data-collapsed='true'] .admin-sidebar-brand {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .admin-shell[data-collapsed='true'] .admin-sidebar-heading {
+            margin-block: .45rem;
+        }
+    }
+
+    @media (min-width: 1440px) {
+        .admin-sidebar-link {
+            column-gap: .9rem;
+            padding-inline: 1.45rem .65rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .admin-preview {
+            aspect-ratio: 2.55;
+        }
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}

@@ -37,3 +37,5 @@ Route::get('/patient-portal', [PatientPortalController::class, 'index'])
     ->name('patient-portal');
 
 Route::view('/contact', 'contact')->name('contact');
+
+require __DIR__.'/admin.php';

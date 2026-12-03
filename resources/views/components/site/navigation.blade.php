@@ -3,7 +3,7 @@
         <x-site.logo class="min-[1380px]:absolute min-[1380px]:left-8 min-[1380px]:top-2" compact />
 
         <div class="ml-auto hidden items-center gap-6 min-[1380px]:flex">
-            <a class="site-nav-link {{ request()->routeIs('home') ? 'site-nav-link-active' : '' }}" href="{{ route('home') }}">Home</a>
+            <a class="site-nav-link {{ request()->routeIs('home', 'admin.preview') ? 'site-nav-link-active' : '' }}" href="{{ route('home') }}">Home</a>
             <a class="site-nav-link {{ request()->routeIs('about') ? 'site-nav-link-active' : '' }}" href="{{ route('about') }}">About</a>
             <a class="site-nav-link {{ request()->routeIs('services.*') ? 'site-nav-link-active' : '' }}" href="{{ route('services.index') }}">
                 Services

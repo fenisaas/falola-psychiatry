@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'insurance_providers' => [
+        'Medicare',
+        'United Health care',
+        'Blue Cross Blue Shield',
+        'Aetna',
+        'Curative',
+        'Cigna',
+        'ChampVa',
+        'Viva',
+    ],
+
     'address' => [
         'line_1' => '3516 Vann Road Suite 114-A',
         'city_state_zip' => 'Trussville, AL 35235',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Administrator;
 use App\Models\User;
 
 return [
@@ -38,6 +39,11 @@ return [
     */
 
     'guards' => [
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'administrators',
+        ],
+
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
@@ -62,6 +68,11 @@ return [
     */
 
     'providers' => [
+        'administrators' => [
+            'driver' => 'eloquent',
+            'model' => Administrator::class,
+        ],
+
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
@@ -93,6 +104,13 @@ return [
     */
 
     'passwords' => [
+        'administrators' => [
+            'provider' => 'administrators',
+            'table' => 'administrator_password_reset_tokens',
+            'expire' => 30,
+            'throttle' => 60,
+        ],
+
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),

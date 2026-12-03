@@ -1,0 +1,49 @@
+<?php
+
+use App\Http\Controllers\Admin\ActivityController;
+use App\Http\Controllers\Admin\AdministratorsController;
+use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\PasswordResetController;
+use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\TwoFactorController;
+use App\Http\Middleware\AdminResponseHeaders;
+use App\Http\Middleware\EnsureAdministratorSession;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('admin')->name('admin.')->middleware(AdminResponseHeaders::class)->group(function (): void {
+    Route::middleware('guest:admin')->group(function (): void {
+        Route::get('login', [AuthController::class, 'create'])->name('login');
+        Route::post('login', [AuthController::class, 'store'])->middleware('throttle:admin-login')->name('login.store');
+        Route::get('two-factor-challenge', [AuthController::class, 'challenge'])->name('challenge');
+        Route::post('two-factor-challenge', [AuthController::class, 'verify'])->middleware('throttle:admin-challenge')->name('challenge.verify');
+
+        Route::get('forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
+        Route::post('forgot-password', [PasswordResetController::class, 'store'])->middleware('throttle:admin-reset')->name('password.email');
+        Route::get('reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+        Route::post('reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:admin-reset')->name('password.update');
+    });
+
+    Route::middleware(['auth:admin', EnsureAdministratorSession::class])->group(function (): void {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('preview', [DashboardController::class, 'preview'])->middleware('can:manage-website-content')->name('preview');
+        Route::post('logout', [AuthController::class, 'destroy'])->name('logout');
+
+        Route::get('profile', [ProfileController::class, 'show'])->name('profile');
+        Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::put('profile/password', [ProfileController::class, 'password'])->middleware('throttle:admin-security')->name('profile.password');
+
+        Route::get('profile/two-factor', [TwoFactorController::class, 'show'])->name('two-factor.setup');
+        Route::middleware('throttle:admin-security')->group(function (): void {
+            Route::post('profile/two-factor', [TwoFactorController::class, 'setup'])->name('two-factor.start');
+            Route::post('profile/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
+            Route::delete('profile/two-factor', [TwoFactorController::class, 'destroy'])->name('two-factor.destroy');
+        });
+
+        Route::middleware('can:manage-administrators')->group(function (): void {
+            Route::resource('administrators', AdministratorsController::class)->except('show', 'destroy');
+        });
+
+        Route::get('activity', [ActivityController::class, 'index'])->middleware('can:view-admin-activity')->name('activity.index');
+    });
+});

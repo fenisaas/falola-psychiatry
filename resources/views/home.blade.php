@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(($adminPreview ?? false) ? 'admin.preview-layout' : 'layouts.app')
 
 @section('title', 'Falola Psychiatry Practice | Mental Health Care')
 @section('meta_description', 'Comprehensive and compassionate mental health care with a focus on empathy and respect, available in Alabama via telepsychiatry.')
@@ -83,16 +83,7 @@
         ],
     ];
 
-    $insurers = [
-        'Medicare',
-        'United Health care',
-        'Blue Cross Blue Shield',
-        'Aetna',
-        'Curative',
-        'Cigna',
-        'ChampVa',
-        'Viva',
-    ];
+    $insurers = config('practice.insurance_providers', []);
 
     $officePhotoPath = config('practice.address.photo_path');
     $hasOfficePhoto = is_string($officePhotoPath) && file_exists(public_path($officePhotoPath));
@@ -131,6 +122,7 @@
         @focusin="pause()"
         @focusout="if (!$el.contains($event.relatedTarget)) { resume() }"
         aria-label="Homepage introduction"
+        data-home-hero
     >
         @foreach ($heroImages as $heroImage)
             <img
@@ -496,19 +488,21 @@
                     </figure>
                 @endif
 
-                <div @class([
-                    'overflow-hidden rounded-3xl border border-brand-sand bg-white shadow-[0_14px_36px_rgba(31,50,42,0.1)]',
-                    'aspect-[16/11]' => $hasOfficePhoto,
-                    'aspect-video' => ! $hasOfficePhoto,
-                ])>
-                    <iframe
-                        class="size-full"
-                        src="{{ config('practice.address.map_embed_url') }}"
-                        title="Google Map showing Falola Psychiatry Practice"
-                        loading="lazy"
-                        referrerpolicy="no-referrer-when-downgrade"
-                    ></iframe>
-                </div>
+                @unless ($adminPreview ?? false)
+                    <div @class([
+                        'overflow-hidden rounded-3xl border border-brand-sand bg-white shadow-[0_14px_36px_rgba(31,50,42,0.1)]',
+                        'aspect-[16/11]' => $hasOfficePhoto,
+                        'aspect-video' => ! $hasOfficePhoto,
+                    ])>
+                        <iframe
+                            class="size-full"
+                            src="{{ config('practice.address.map_embed_url') }}"
+                            title="Google Map showing Falola Psychiatry Practice"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"
+                        ></iframe>
+                    </div>
+                @endunless
             </div>
         </div>
     </section>

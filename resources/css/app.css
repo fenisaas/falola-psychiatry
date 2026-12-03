@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+@source not '../views/admin';
+@source not '../views/components/admin';
+@source not '../js/admin.js';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 

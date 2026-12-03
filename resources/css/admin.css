@@ -170,12 +170,33 @@
 }
 
 @layer components {
-    .admin-main:has(.homepage-editor) {
-        @apply max-w-none px-3 pt-3 sm:px-4;
+    .admin-shell:has(.homepage-editor) {
+        height: 100dvh;
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .admin-shell:has(.homepage-editor) > .admin-content {
+        @apply flex h-full min-h-0 flex-col;
+    }
+
+    .admin-content:has(.homepage-editor) > header {
+        @apply shrink-0;
+    }
+
+    .admin-main:has(> .homepage-editor) {
+        @apply flex min-h-0 max-w-none flex-1 flex-col px-3 pt-3 pb-3 sm:px-4;
+    }
+
+    .admin-main:has(> .homepage-editor) > :not(.homepage-editor) {
+        @apply shrink-0;
+    }
+
+    .homepage-editor {
+        @apply flex min-h-0 flex-1 flex-col;
     }
 
     .homepage-toolbar {
-        @apply flex flex-wrap items-center justify-between gap-3 border-b border-admin-line px-1 pb-3 sm:px-4;
+        @apply relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-admin-line px-1 pb-3 sm:px-4;
     }
 
     .homepage-action-button {
@@ -195,7 +216,7 @@
     }
 
     .homepage-feedback {
-        @apply my-3 rounded-lg border border-emerald-200 bg-admin-mint px-3 py-2 text-sm font-semibold text-admin-deep;
+        @apply my-3 shrink-0 rounded-lg border border-emerald-200 bg-admin-mint px-3 py-2 text-sm font-semibold text-admin-deep;
     }
 
     .homepage-feedback[data-tone='error'] {
@@ -203,7 +224,7 @@
     }
 
     .homepage-surface-tabs {
-        @apply my-3 flex w-fit max-w-full flex-wrap gap-1 rounded-lg border border-admin-line bg-white p-1;
+        @apply my-3 flex w-fit max-w-full shrink-0 flex-wrap gap-1 rounded-lg border border-admin-line bg-white p-1;
     }
 
     .homepage-surface-tabs button,
@@ -218,16 +239,22 @@
     }
 
     .homepage-workspaces {
-        @apply grid min-w-0 items-start gap-3.5;
+        @apply grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3.5;
     }
 
     .homepage-sections-panel,
     .homepage-content-panel {
-        @apply p-3.5 sm:p-4;
+        @apply flex max-h-full min-h-0 flex-col self-start p-3.5 sm:p-4;
+    }
+
+    .homepage-panel-scroll {
+        @apply -mx-1.5 min-h-0 overflow-auto overscroll-contain px-1.5 py-1.5;
+        scrollbar-width: thin;
+        scroll-padding-block: .5rem;
     }
 
     .homepage-section-select {
-        @apply mb-4 grid gap-1.5 border-b border-admin-line pb-3;
+        @apply mb-2.5 grid shrink-0 gap-1.5 border-b border-admin-line pb-3;
     }
 
     .homepage-section-link {
@@ -294,7 +321,7 @@
     }
 
     .homepage-preview-panel {
-        @apply grid min-w-0 gap-2.5 p-2.5 sm:p-3;
+        @apply grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-2.5 p-2.5 sm:p-3;
     }
 
     .homepage-preview-toolbar,
@@ -307,27 +334,18 @@
     }
 
     .homepage-preview-frame {
-        @apply relative min-w-0 overflow-hidden rounded-xl border border-admin-line bg-admin-workspace;
+        @apply relative isolate min-h-0 min-w-0 overflow-hidden rounded-xl border border-admin-line bg-admin-workspace focus-within:outline-2 focus-within:outline-admin-forest;
     }
 
-    .homepage-preview-scroll {
-        height: clamp(22rem, 65dvh, 42rem);
-        overflow: auto;
-        scrollbar-width: thin;
-        overscroll-behavior: contain;
-    }
-
-    .homepage-preview-stage {
-        position: relative;
-        margin-inline: auto;
-    }
-
-    .homepage-preview-stage iframe {
+    .homepage-preview-frame iframe {
         position: absolute;
-        inset: 0 auto auto 0;
+        top: 0;
+        left: 50%;
+        width: 1440px;
+        height: 100%;
         max-width: none;
-        transform-origin: top left;
-        pointer-events: none;
+        transform: translateX(-50%) scale(var(--homepage-preview-scale, 1));
+        transform-origin: top center;
     }
 
     .homepage-preview-loading {
@@ -376,7 +394,6 @@
 
         .homepage-workspaces {
             grid-template-columns: minmax(12rem, .58fr) minmax(22rem, 1.02fr) minmax(0, 1.44fr);
-            align-items: stretch;
             margin-top: .75rem;
         }
 
@@ -388,18 +405,56 @@
             display: none;
         }
 
-        .homepage-preview-panel {
-            position: sticky;
-            top: .75rem;
-            align-self: start;
-        }
-
-        .homepage-preview-scroll {
-            height: clamp(28rem, calc(100dvh - 17rem), 55rem);
-        }
-
         .homepage-hero-gallery {
             grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-height: 36rem) {
+        .admin-main:has(> .homepage-editor) {
+            padding-block: .375rem;
+        }
+
+        .homepage-toolbar {
+            gap: .375rem .75rem;
+            padding-bottom: .375rem;
+        }
+
+        .homepage-toolbar > div:first-child p {
+            @apply sr-only;
+        }
+
+        .homepage-surface-tabs {
+            margin-block: .375rem;
+        }
+
+        .homepage-section-select {
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: center;
+            margin-bottom: .375rem;
+            padding-bottom: .375rem;
+        }
+
+        .homepage-section-select p {
+            grid-column: 1 / -1;
+        }
+
+        .homepage-workspaces {
+            min-height: 7rem;
+        }
+    }
+}
+
+@layer utilities {
+    @media (max-height: 36rem) {
+        .homepage-toolbar h1 {
+            font-size: 1.5rem;
+        }
+
+        .homepage-toolbar .homepage-action-button {
+            min-height: 2.25rem;
+            padding: .25rem .5rem;
+            font-size: .75rem;
         }
     }
 }

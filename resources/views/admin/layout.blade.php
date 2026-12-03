@@ -26,7 +26,7 @@
                 <x-admin.sidebar mobile />
             </dialog>
 
-            <div class="min-w-0">
+            <div class="admin-content min-w-0">
                 <x-admin.topbar :administrator="auth('admin')->user()" />
                 <main id="admin-main" class="admin-main" tabindex="-1">
                     @if (session('status'))

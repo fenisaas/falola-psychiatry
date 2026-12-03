@@ -64,7 +64,6 @@ export function homepageEditor() {
         previewSource: '',
         previewLoading: false,
         previewRefresh: 0,
-        previewScale: 1,
         previewSection: null,
         sectionHidden: false,
         saving: false,
@@ -90,7 +89,7 @@ export function homepageEditor() {
 
             this.$nextTick(() => {
                 this.observer = new ResizeObserver(() => this.measurePreview());
-                this.observer.observe(this.$refs.previewScroller);
+                this.observer.observe(this.$refs.previewViewport);
             });
         },
 
@@ -136,9 +135,12 @@ export function homepageEditor() {
             this.tab = 'edit';
             this.previewSection = section;
 
-            if (!this.previewLoading) {
-                this.$nextTick(() => this.findSection());
-            }
+            this.$nextTick(() => {
+                this.$refs.contentScroller.scrollTop = 0;
+                if (!this.previewLoading) {
+                    this.findSection();
+                }
+            });
         },
 
         async mutate(action) {
@@ -176,7 +178,12 @@ export function homepageEditor() {
                 this.selectSection(field.split('.')[1]);
             }
 
-            this.$nextTick(() => this.$refs.feedback?.focus({ preventScroll: true }));
+            this.$nextTick(() => {
+                this.$refs.contentScroller.querySelector(
+                    `[data-editor-section="${this.section}"] [aria-invalid="true"]`,
+                )?.scrollIntoView({ block: 'nearest' });
+                this.$refs.feedback?.focus({ preventScroll: true });
+            });
         },
 
         discardChanges() {
@@ -195,6 +202,12 @@ export function homepageEditor() {
             this.tab = 'preview';
             this.previewVisible = true;
             this.refreshPreview(true);
+        },
+
+        hidePreview() {
+            this.tab = 'edit';
+            this.previewVisible = false;
+            this.$nextTick(() => this.$refs.previewAction.focus());
         },
 
         async refreshPreview(locate = false) {
@@ -245,42 +258,36 @@ export function homepageEditor() {
             this.previewLoading = false;
             this.measurePreview();
             requestAnimationFrame(() => this.findSection());
-
-            this.$refs.previewFrame.contentDocument?.fonts.ready.then(() => {
-                this.measurePreview();
-            });
         },
 
         measurePreview() {
-            const scroller = this.$refs.previewScroller;
+            const viewport = this.$refs.previewViewport;
             const frame = this.$refs.previewFrame;
-            if (!scroller?.clientWidth || !frame) {
+            if (!viewport.clientWidth || !viewport.clientHeight) {
                 return;
             }
 
             const width = this.viewports[this.viewport];
-            this.previewScale = Math.min(scroller.clientWidth / width, 1);
+            const scale = Math.min(viewport.clientWidth / width, 1);
+            viewport.style.setProperty('--homepage-preview-scale', scale);
             frame.style.width = `${width}px`;
-
-            const height = Math.max(frame.contentDocument?.body?.scrollHeight ?? 0, 600);
-            frame.style.height = `${height}px`;
-            frame.style.transform = `scale(${this.previewScale})`;
-            this.$refs.previewStage.style.width = `${width * this.previewScale}px`;
-            this.$refs.previewStage.style.height = `${height * this.previewScale}px`;
+            frame.style.height = `${Math.ceil(viewport.clientHeight / scale)}px`;
         },
 
         findSection() {
-            if (!this.previewSection) {
+            if (!this.previewSection || !this.$refs.previewViewport.clientHeight) {
                 return;
             }
 
             const frame = this.$refs.previewFrame;
-            const target = frame.contentDocument?.getElementById(`homepage-${this.previewSection}`);
+            const previewDocument = frame.contentDocument;
+            const target = previewDocument?.getElementById(`homepage-${this.previewSection}`);
             this.sectionHidden = !target;
 
             if (target) {
-                const top = target.getBoundingClientRect().top + frame.contentWindow.scrollY;
-                this.$refs.previewScroller.scrollTop = Math.max(0, top * this.previewScale - 4);
+                const header = previewDocument.querySelector('header');
+                const top = target.getBoundingClientRect().top + frame.contentWindow.scrollY - (header?.offsetHeight ?? 0);
+                frame.contentWindow.scrollTo({ top, behavior: 'instant' });
             }
         },
 

@@ -1,5 +1,5 @@
 <div x-show="section === 'insurance'" x-cloak data-editor-section="insurance">
-    @include('admin.homepage.section-heading', ['section' => 'insurance'])
+    @include('admin.cms.section-heading', ['section' => 'insurance'])
     <div class="grid gap-3">
         <x-admin.homepage-field section="insurance" field="heading" label="Section heading" maxlength="150" required />
         <x-admin.homepage-field section="insurance" field="description" label="Description" kind="textarea" rows="3" maxlength="1200" required />
@@ -17,7 +17,7 @@
 </div>
 
 <div x-show="section === 'introduction'" x-cloak data-editor-section="introduction">
-    @include('admin.homepage.section-heading', ['section' => 'introduction'])
+    @include('admin.cms.section-heading', ['section' => 'introduction'])
     <div class="grid gap-3">
         <x-admin.homepage-field section="introduction" field="heading" label="Section heading" maxlength="150" required />
         <x-admin.homepage-field section="introduction" field="description" label="Professional introduction" kind="textarea" rows="5" maxlength="1200" required />
@@ -30,7 +30,7 @@
 </div>
 
 <div x-show="section === 'services'" x-cloak data-editor-section="services">
-    @include('admin.homepage.section-heading', ['section' => 'services'])
+    @include('admin.cms.section-heading', ['section' => 'services'])
     <div class="grid gap-3">
         <x-admin.homepage-field section="services" field="heading" label="Section heading" maxlength="150" required />
         <x-admin.homepage-field section="services" field="description" label="Description" kind="textarea" rows="3" maxlength="1200" required />
@@ -50,7 +50,7 @@
 </div>
 
 <div x-show="section === 'telepsychiatry'" x-cloak data-editor-section="telepsychiatry">
-    @include('admin.homepage.section-heading', ['section' => 'telepsychiatry'])
+    @include('admin.cms.section-heading', ['section' => 'telepsychiatry'])
     <div class="grid gap-3">
         <x-admin.homepage-field section="telepsychiatry" field="heading" label="Section heading" maxlength="150" required />
         <x-admin.homepage-field section="telepsychiatry" field="description" label="Description" kind="textarea" rows="4" maxlength="1200" required />
@@ -64,7 +64,7 @@
 </div>
 
 <div x-show="section === 'testimonials'" x-cloak data-editor-section="testimonials">
-    @include('admin.homepage.section-heading', ['section' => 'testimonials'])
+    @include('admin.cms.section-heading', ['section' => 'testimonials'])
     <div class="grid gap-3">
         <x-admin.homepage-field section="testimonials" field="heading" label="Section heading" maxlength="150" required />
         <x-admin.homepage-field section="testimonials" field="visible" label="Show testimonials section" kind="toggle" />
@@ -85,7 +85,7 @@
 </div>
 
 <div x-show="section === 'office'" x-cloak data-editor-section="office">
-    @include('admin.homepage.section-heading', ['section' => 'office'])
+    @include('admin.cms.section-heading', ['section' => 'office'])
     <div class="grid gap-3">
         <x-admin.homepage-field section="office" field="heading" label="Section heading" maxlength="150" required />
         <x-admin.homepage-field section="office" field="description" label="Supporting text" kind="textarea" rows="3" maxlength="1200" />
@@ -104,7 +104,7 @@
 </div>
 
 <div x-show="section === 'appointment'" x-cloak data-editor-section="appointment">
-    @include('admin.homepage.section-heading', ['section' => 'appointment'])
+    @include('admin.cms.section-heading', ['section' => 'appointment'])
     <div class="grid gap-3">
         <x-admin.homepage-field section="appointment" field="visible" label="Show appointment banner" kind="toggle" />
         <x-admin.homepage-field section="appointment" field="heading" label="Section heading" maxlength="150" required />

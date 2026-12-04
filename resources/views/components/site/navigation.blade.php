@@ -4,8 +4,8 @@
 
         <div class="ml-auto hidden items-center gap-6 min-[1380px]:flex">
             <a class="site-nav-link {{ request()->routeIs('home', 'admin.preview', 'admin.homepage.preview') ? 'site-nav-link-active' : '' }}" href="{{ route('home') }}">Home</a>
-            <a class="site-nav-link {{ request()->routeIs('about') ? 'site-nav-link-active' : '' }}" href="{{ route('about') }}">About</a>
-            <a class="site-nav-link {{ request()->routeIs('services.*') ? 'site-nav-link-active' : '' }}" href="{{ route('services.index') }}">
+            <a class="site-nav-link {{ request()->routeIs('about', 'admin.about.preview') ? 'site-nav-link-active' : '' }}" href="{{ route('about') }}">About</a>
+            <a class="site-nav-link {{ request()->routeIs('services.*', 'admin.services.preview', 'admin.services.published-preview') ? 'site-nav-link-active' : '' }}" href="{{ route('services.index') }}">
                 Services
                 <svg class="size-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m3 4.5 3 3 3-3" /></svg>
             </a>

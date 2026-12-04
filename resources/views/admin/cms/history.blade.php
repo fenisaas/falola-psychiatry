@@ -1,11 +1,11 @@
 @extends('admin.layout')
 
-@section('title', 'Homepage Revision History')
+@section('title', $pageTitle.' Revision History')
 
 @section('content')
-    <x-admin.breadcrumbs :items="[['label' => 'Homepage', 'href' => route('admin.homepage.edit')], ['label' => 'Revision History']]" />
-    <x-admin.page-heading title="Revision History" description="Review homepage revisions and restore an earlier version as a new draft.">
-        <x-admin.button variant="outline" :href="route('admin.homepage.edit')">Back to editor</x-admin.button>
+    <x-admin.breadcrumbs :items="[['label' => $pageTitle, 'href' => route($editorRoute.'.edit')], ['label' => 'Revision History']]" />
+    <x-admin.page-heading title="Revision History" description="Review earlier revisions and restore one as a new draft.">
+        <x-admin.button variant="outline" :href="route($editorRoute.'.edit')">Back to editor</x-admin.button>
     </x-admin.page-heading>
 
     @if ($errors->any())
@@ -13,7 +13,7 @@
     @endif
 
     <x-admin.card>
-        <x-admin.table caption="Homepage revisions">
+        <x-admin.table :caption="$pageTitle.' revisions'">
             <x-slot:head>
                 <tr>
                     <th scope="col" class="px-3 py-3">Revision</th>
@@ -34,8 +34,8 @@
                     <td class="px-3 py-3">{{ $revision->published_at?->copy()->timezone(config('admin.timezone'))->format('M j, Y, g:i A T') ?? '—' }}</td>
                     <td class="px-3 py-3">
                         <div class="flex flex-wrap justify-end gap-2">
-                            <x-admin.button variant="outline" :href="route('admin.homepage.preview', ['revision' => $revision->id])" target="_blank" rel="noopener noreferrer">Preview</x-admin.button>
-                            <form method="POST" action="{{ route('admin.homepage.restore', $revision) }}" x-data @submit="if (!window.confirm('Restore this revision as a new draft? Any current draft will move into revision history.')) $event.preventDefault()">
+                            <x-admin.button variant="outline" :href="route($editorRoute.'.preview', ['revision' => $revision->id])" target="_blank" rel="noopener noreferrer">Preview</x-admin.button>
+                            <form method="POST" action="{{ route($editorRoute.'.restore', $revision) }}" x-data @submit="if (!window.confirm('Restore this revision as a new draft? Any current draft will move into revision history.')) $event.preventDefault()">
                                 @csrf
                                 <input type="hidden" name="version" value="{{ $currentVersion }}">
                                 <x-admin.button type="submit" variant="outline">Restore as draft</x-admin.button>

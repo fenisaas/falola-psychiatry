@@ -18,7 +18,7 @@ class AdminResponseHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
-        if ($request->isMethod('GET') && $request->routeIs('admin.preview', 'admin.homepage.preview') && $response->isSuccessful()) {
+        if ($request->isMethod('GET') && $request->routeIs('admin.preview', 'admin.homepage.preview', 'admin.about.preview', 'admin.services.preview', 'admin.services.published-preview') && $response->isSuccessful()) {
             $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
             $response->headers->set('Content-Security-Policy', "sandbox allow-same-origin; default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
 

@@ -28,9 +28,9 @@ final class AdministratorAccounts
         }, attempts: 3);
     }
 
-    public function createInitialOwner(string $name, string $email, #[\SensitiveParameter] string $password): Administrator
+    public function createInitialOwner(string $name, string $email, #[\SensitiveParameter] string $password, bool $mustChangePassword = false): Administrator
     {
-        return $this->synchronized(function () use ($name, $email, $password): Administrator {
+        return $this->synchronized(function () use ($name, $email, $password, $mustChangePassword): Administrator {
             if (Administrator::query()->where('role', AdminRole::Owner->value)->exists()) {
                 throw ValidationException::withMessages(['email' => 'An owner account already exists.']);
             }
@@ -39,7 +39,7 @@ final class AdministratorAccounts
                 throw ValidationException::withMessages(['email' => 'That email address is already assigned to an administrator.']);
             }
 
-            $owner = $this->create($name, $email, $password, AdminRole::Owner);
+            $owner = $this->create($name, $email, $password, AdminRole::Owner, $mustChangePassword);
             AdminActivity::record('Created initial owner', 'Admin Users');
 
             return $owner;

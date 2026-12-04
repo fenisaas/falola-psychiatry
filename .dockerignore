@@ -3,6 +3,10 @@
 .env
 .env.*
 .phpunit.cache
+.phpunit.result.cache
+.agents
+.claude
+.codex
 AGENTS.md
 CLAUDE.md
 Dockerfile
@@ -10,9 +14,16 @@ README.md
 docs
 node_modules
 public/build
+public/hot
+public/storage
+public/fonts-manifest.dev.json
+bootstrap/cache/*.php
+database/*.sqlite*
+storage/app/*
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
 storage/logs/*
+storage/*.key
 tests
 vendor

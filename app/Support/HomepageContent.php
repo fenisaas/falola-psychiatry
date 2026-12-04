@@ -2,15 +2,11 @@
 
 namespace App\Support;
 
-use App\Models\CmsMedia;
-use App\Models\CmsPage;
-use App\Models\CmsRevision;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\View\View;
-
-final class HomepageContent
+final class HomepageContent extends CmsPageContent
 {
     public const SLUG = 'home';
+
+    public const TITLE = 'Homepage';
 
     public const INSURANCE_NOTICE = 'Insurance participation varies by plan and must be confirmed directly with the practice and your insurer before scheduling.';
 
@@ -25,16 +21,6 @@ final class HomepageContent
         'bottom' => 'Bottom',
     ];
 
-    public const DESTINATIONS = [
-        'about' => 'About the Practice',
-        'services.index' => 'Services',
-        'telepsychiatry' => 'Telepsychiatry',
-        'patient-information' => 'Patient Information',
-        'office-fees-policies' => 'Office Fees & Policies',
-        'contact' => 'Contact',
-        'appointments' => 'Appointments',
-    ];
-
     public const SECTIONS = [
         'hero' => ['Hero Section', 'image', 'Update the main banner at the top of your homepage.'],
         'insurance' => ['Accepted Insurance', 'shield', 'Edit the text around the shared insurance provider collection.'],
@@ -46,75 +32,17 @@ final class HomepageContent
         'appointment' => ['Appointment CTA', 'calendar', 'Manage an optional appointment and contact banner after the office section.'],
     ];
 
-    public function published(): ?CmsRevision
+    /** @return array<string, mixed> */
+    protected function publicViewData(): array
     {
-        if (! Schema::hasTable('cms_pages')) {
-            return null;
-        }
+        $bySlug = array_column($this->services(), null, 'slug');
+        $order = app(ServicesContent::class)->publishedOrder();
 
-        return CmsPage::query()->where('slug', self::SLUG)
-            ->with('publishedRevision.media')->first()?->publishedRevision;
-    }
-
-    /** @param array<string, array<string, mixed>>|null $workingCopy */
-    public function render(?CmsRevision $revision, bool $preview = false, bool $editor = false, ?array $workingCopy = null): View
-    {
-        $content = $workingCopy ?? ($revision === null ? $this->approved() : $this->unpack($revision));
-        $media = $workingCopy !== null
-            ? CmsMedia::query()->findMany($this->mediaIds($workingCopy))->keyBy('id')
-            : $revision?->media->keyBy('id');
-
-        $imageUrl = function (array $image) use ($media, $preview): string {
-            if (isset($image['bundled_path'])) {
-                return asset($image['bundled_path']);
-            }
-
-            return $media->get($image['media_id'])->url($preview);
-        };
-
-        return view('home', [
-            'content' => $content,
-            'services' => $this->services(),
+        return [
+            'services' => array_map(fn (string $slug): array => $bySlug[$slug], $order),
             'testimonials' => TestimonialCatalog::all(),
             'insurers' => config('practice.insurance_providers', []),
-            'imageUrl' => $imageUrl,
-            'adminPreview' => $preview,
-            'homepageEditorPreview' => $editor,
-        ]);
-    }
-
-    /** @return array<string, array<string, mixed>> */
-    public function unpack(CmsRevision $revision): array
-    {
-        return array_column($revision->sections, 'fields', 'key');
-    }
-
-    /** @return list<array{key: string, fields: array<string, mixed>, media_ids: list<int>}> */
-    public function pack(array $content): array
-    {
-        $sections = [];
-
-        foreach (self::SECTIONS as $key => $section) {
-            $sections[] = ['key' => $key, 'fields' => $content[$key], 'media_ids' => $this->mediaIds([$content[$key]])];
-        }
-
-        return $sections;
-    }
-
-    /** @return list<int> */
-    public function mediaIds(array $content): array
-    {
-        $ids = [];
-
-        foreach ($content as $fields) {
-            foreach ($fields['images'] ?? [$fields['image'] ?? []] as $image) {
-                if (isset($image['media_id'])) {
-                    $ids[] = (int) $image['media_id'];
-                }
-            }
-        }
-
-        return array_values(array_unique($ids));
+        ];
     }
 
     /** @return array<string, array<string, mixed>> */
@@ -212,11 +140,5 @@ final class HomepageContent
             'image' => 'service-'.($card[1] === 'bipolar-disorders' ? 'bipolar' : $card[1]).'.jpg',
             'alt' => $card[2],
         ], $cards);
-    }
-
-    /** @return array{bundled_path: string, alt: string} */
-    private function image(string $path, string $alt = ''): array
-    {
-        return ['bundled_path' => $path, 'alt' => $alt];
     }
 }

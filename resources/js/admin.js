@@ -1,5 +1,5 @@
 import Alpine from 'alpinejs';
-import { cmsMediaPicker, homepageEditor } from './homepage-editor';
+import { aboutEditor, cmsMediaPicker, homepageEditor, servicesEditor } from './cms-editor';
 
 Alpine.data('adminShell', () => ({
     collapsed: localStorage.getItem('falola.admin.sidebar') === 'collapsed',
@@ -37,7 +37,8 @@ Alpine.data('adminPreview', () => ({
 
     init() {
         this.observer = new ResizeObserver(([entry]) => {
-            this.$el.style.setProperty('--preview-scale', entry.contentRect.width / 1440);
+            const width = Number(this.$el.dataset.previewWidth ?? 1440);
+            this.$el.style.setProperty('--preview-scale', entry.contentRect.width / width);
         });
 
         this.observer.observe(this.$el);
@@ -49,6 +50,8 @@ Alpine.data('adminPreview', () => ({
 }));
 
 Alpine.data('homepageEditor', homepageEditor);
+Alpine.data('aboutEditor', aboutEditor);
+Alpine.data('servicesEditor', servicesEditor);
 Alpine.data('cmsMediaPicker', cmsMediaPicker);
 
 Alpine.start();

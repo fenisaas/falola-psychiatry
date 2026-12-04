@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\CmsImageController;
 use App\Http\Controllers\HomepageController;
@@ -13,9 +14,9 @@ Route::get('/', HomepageController::class)->name('home');
 
 Route::get('/cms-media/{media}', [CmsImageController::class, 'show'])->whereNumber('media')->name('cms-media.show');
 
-Route::view('/about', 'about')->name('about');
+Route::get('/about', AboutController::class)->name('about');
 
-Route::view('/services', 'services')->name('services.index');
+Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
 
 Route::get('/services/{service}', [ServiceController::class, 'show'])
     ->where('service', '[a-z0-9-]+')

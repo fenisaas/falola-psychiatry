@@ -6,13 +6,19 @@ use App\Models\Administrator;
 use App\Support\AdminRole;
 use App\Support\TebraIntegration;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\View\View as ViewInstance;
+use RuntimeException;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,6 +35,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(TebraIntegration $tebra): void
     {
+        if ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
+        Event::listen(DiagnosingHealth::class, function (): void {
+            if ($this->app->isProduction()) {
+                try {
+                    DB::connection()->getPdo()->query('SELECT 1')->closeCursor();
+                } catch (Throwable) {
+                    throw new RuntimeException('The application database is unavailable.');
+                }
+            }
+        });
+
         $isOwner = fn (Administrator $administrator): bool => $administrator->active
             && ! $administrator->must_change_password && $administrator->role === AdminRole::Owner;
 

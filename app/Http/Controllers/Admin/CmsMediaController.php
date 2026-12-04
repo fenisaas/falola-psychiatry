@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CmsMedia;
+use App\Support\AboutContent;
 use App\Support\CmsImages;
+use App\Support\HomepageContent;
+use App\Support\ServicesContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-class HomepageMediaController extends Controller
+class CmsMediaController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
@@ -35,7 +38,12 @@ class HomepageMediaController extends Controller
             'alt' => ['nullable', 'string', 'max:250'],
         ]);
 
-        $image = $images->upload($data['image'], $data['alt'] ?? null, $request->user('admin'));
+        $pageTitle = match (true) {
+            $request->routeIs('admin.about.media.store') => AboutContent::TITLE,
+            $request->routeIs('admin.services.media.store') => ServicesContent::TITLE,
+            default => HomepageContent::TITLE,
+        };
+        $image = $images->upload($data['image'], $data['alt'] ?? null, $request->user('admin'), $pageTitle);
 
         return response()->json(['image' => $image->pickerDetails()], 201);
     }

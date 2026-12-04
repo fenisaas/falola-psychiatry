@@ -46,7 +46,7 @@ function fileDetails(image) {
     return [image.source, dimensions, size].filter(Boolean).join(' · ');
 }
 
-export function homepageEditor() {
+function pageEditor() {
     return {
         form: {},
         saved: {},
@@ -55,7 +55,9 @@ export function homepageEditor() {
         version: '',
         status: '',
         number: 1,
-        section: 'hero',
+        section: '',
+        anchorPrefix: '',
+        pageTitle: '',
         tab: 'edit',
         previewVisible: true,
         viewport: 'desktop',
@@ -70,14 +72,18 @@ export function homepageEditor() {
         errors: {},
         message: '',
         messageTone: '',
-        slideIndex: 0,
 
         init() {
             const data = JSON.parse(this.$el.dataset.state);
             this.applyRevision(data);
             this.urls = data.urls;
+            this.section = data.initialSection;
+            this.anchorPrefix = data.anchorPrefix;
+            this.pageTitle = data.pageTitle;
             this.media = data.media ?? {};
-            this.refreshPreview();
+            if (data.urls.preview) {
+                this.refreshPreview();
+            }
 
             this.beforeUnload = event => {
                 if (this.dirty) {
@@ -88,8 +94,10 @@ export function homepageEditor() {
             window.addEventListener('beforeunload', this.beforeUnload);
 
             this.$nextTick(() => {
-                this.observer = new ResizeObserver(() => this.measurePreview());
-                this.observer.observe(this.$refs.previewViewport);
+                if (this.$refs.previewViewport) {
+                    this.observer = new ResizeObserver(() => this.measurePreview());
+                    this.observer.observe(this.$refs.previewViewport);
+                }
             });
         },
 
@@ -111,7 +119,7 @@ export function homepageEditor() {
         },
 
         get fullPreviewUrl() {
-            return this.previewUrl ? `${this.previewUrl}#homepage-${this.section}` : this.urls.preview;
+            return this.previewUrl ? `${this.previewUrl}#${this.anchorPrefix}${this.section}` : this.urls.preview;
         },
 
         applyRevision(revision) {
@@ -158,8 +166,10 @@ export function homepageEditor() {
                 });
                 this.applyRevision(result);
                 this.messageTone = 'success';
-                this.message = action === 'draft' ? 'Draft saved.' : 'Homepage changes published.';
-                await this.refreshPreview(true);
+                this.message = action === 'draft' ? 'Draft saved.' : `${this.pageTitle} changes published.`;
+                if (this.$refs.previewViewport) {
+                    await this.refreshPreview(true);
+                }
             } catch (error) {
                 this.showErrors(error);
             } finally {
@@ -174,12 +184,12 @@ export function homepageEditor() {
                 || (Object.keys(this.errors).length ? 'Review the highlighted fields and try again.' : error.message);
 
             const field = Object.keys(this.errors).find(key => key.startsWith('content.'));
-            if (field) {
+            if (field && this.$refs.contentScroller) {
                 this.selectSection(field.split('.')[1]);
             }
 
             this.$nextTick(() => {
-                this.$refs.contentScroller.querySelector(
+                this.$refs.contentScroller?.querySelector(
                     `[data-editor-section="${this.section}"] [aria-invalid="true"]`,
                 )?.scrollIntoView({ block: 'nearest' });
                 this.$refs.feedback?.focus({ preventScroll: true });
@@ -281,7 +291,7 @@ export function homepageEditor() {
 
             const frame = this.$refs.previewFrame;
             const previewDocument = frame.contentDocument;
-            const target = previewDocument?.getElementById(`homepage-${this.previewSection}`);
+            const target = previewDocument?.getElementById(`${this.anchorPrefix}${this.previewSection}`);
             this.sectionHidden = !target;
 
             if (target) {
@@ -301,11 +311,28 @@ export function homepageEditor() {
 
         chooseImage({ image, context }) {
             this.media[image.id] = image;
+            this.form[context.section].image = { media_id: image.id, alt: image.alt };
+        },
+    };
+}
+
+export function homepageEditor() {
+    const editor = pageEditor();
+    const chooseImage = editor.chooseImage;
+
+    return Object.assign(editor, {
+        slideIndex: 0,
+
+        chooseImage({ image, context }) {
+            if (context.section !== 'hero') {
+                chooseImage.call(this, { image, context });
+                return;
+            }
+
+            this.media[image.id] = image;
             const reference = { media_id: image.id, alt: image.alt };
 
-            if (context.section !== 'hero') {
-                this.form[context.section].image = reference;
-            } else if (context.index === null) {
+            if (context.index === null) {
                 this.form.hero.images.push({ ...reference, position: 'center' });
             } else {
                 const position = this.form.hero.images[context.index]?.position ?? 'center';
@@ -338,7 +365,106 @@ export function homepageEditor() {
             this.form.hero.images.splice(this.slideIndex, 1);
             this.$refs.slideDialog.close();
         },
-    };
+    });
+}
+
+export function aboutEditor() {
+    return Object.assign(pageEditor(), {
+        addListItem(items, button) {
+            items.push(JSON.parse(button.dataset.blank));
+            this.$nextTick(() => {
+                const rows = button.closest('[data-about-list]').querySelectorAll('details');
+                const row = rows[rows.length - 1];
+                row.open = true;
+                row.querySelector('input, textarea').focus();
+            });
+        },
+
+        moveListItem(items, index, destination) {
+            if (destination < 0 || destination >= items.length) {
+                return;
+            }
+
+            const [item] = items.splice(index, 1);
+            items.splice(destination, 0, item);
+        },
+    });
+}
+
+export function servicesEditor() {
+    const editor = pageEditor();
+    const initialize = editor.init;
+
+    return Object.assign(editor, {
+        query: '',
+        cards: {},
+        publicListing: null,
+        selectedService: null,
+        orderEditing: false,
+        dragging: null,
+        orderMessage: '',
+
+        init() {
+            initialize.call(this);
+            const data = JSON.parse(this.$el.dataset.state);
+            this.cards = data.cards ?? {};
+            this.publicListing = data.publicListing ?? null;
+
+            const params = new URLSearchParams(window.location.search);
+            if (data.urls.preview && params.get('section') === 'listing') {
+                this.selectSection('listing');
+                const service = params.get('service');
+                if (Object.hasOwn(this.form.listing.metadata, service)) {
+                    this.selectedService = service;
+                    this.$nextTick(() => document.getElementById('service-' + service)?.querySelector('summary')?.focus());
+                }
+            }
+        },
+
+        filteredServices() {
+            const term = this.query.trim().toLocaleLowerCase();
+            return this.form.listing?.order.filter(slug => [this.cards[slug].name, this.form.listing.metadata[slug].summary]
+                .some(value => value?.toLocaleLowerCase().includes(term))) ?? [];
+        },
+
+        hasServiceChanges(slug) {
+            const published = this.publicListing.metadata[slug];
+            const working = this.form.listing.metadata[slug];
+            return this.publicListing.order.indexOf(slug) !== this.form.listing.order.indexOf(slug)
+                || published.summary !== working.summary || published.alt !== working.alt;
+        },
+
+        beginOrdering() {
+            this.query = '';
+            this.orderEditing = true;
+            this.$nextTick(() => this.$refs.orderTools.focus());
+        },
+
+        moveService(slug, destination, name) {
+            const order = this.form.listing.order;
+            const index = order.indexOf(slug);
+            if (!Number.isInteger(destination) || destination < 0 || destination >= order.length || destination === index || index < 0) {
+                return;
+            }
+
+            order.splice(index, 1);
+            order.splice(destination, 0, slug);
+            this.orderMessage = name + ' moved to position ' + (destination + 1) + ' of ' + order.length + '.';
+        },
+
+        startDrag(event, slug) {
+            this.dragging = slug;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', slug);
+        },
+
+        dropService(destination) {
+            if (this.dragging && this.orderEditing && !this.query.trim() && !this.saving) {
+                this.moveService(this.dragging, this.form.listing.order.indexOf(destination), this.cards[this.dragging].name);
+            }
+            this.dragging = null;
+        },
+    });
 }
 
 export function cmsMediaPicker() {

@@ -2,12 +2,11 @@
 
 namespace App\Support;
 
-use App\Models\CmsMedia;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-final class HomepageConfiguration
+final class HomepageConfiguration implements CmsPageConfiguration
 {
     public const MAX_HERO_IMAGES = 8;
 
@@ -56,33 +55,13 @@ final class HomepageConfiguration
         $rules['content.hero.images.*.position'] = ['required', Rule::in(array_keys(HomepageContent::POSITIONS))];
 
         $validated = Validator::validate(['content' => $content], $rules)['content'];
-        $this->verifyImageReferences($validated);
+        $this->homepage->validateMediaReferences($validated);
 
         if ($publishing) {
             $this->verifyPublicationRequirements($validated);
         }
 
         return $validated;
-    }
-
-    private function verifyImageReferences(array $content): void
-    {
-        $images = CmsMedia::query()->findMany($this->homepage->mediaIds($content))->keyBy('id');
-        $available = $images->filter(fn (CmsMedia $image): bool => $image->isAvailable());
-        $errors = [];
-
-        foreach ($content as $section => $fields) {
-            foreach ($fields['images'] ?? (isset($fields['image']) ? [$fields['image']] : []) as $index => $image) {
-                if (! $available->has((int) $image['media_id'])) {
-                    $field = isset($fields['images']) ? 'images.'.$index : 'image';
-                    $errors['content.'.$section.'.'.$field] = 'Choose an available image from the media picker.';
-                }
-            }
-        }
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
     }
 
     private function verifyPublicationRequirements(array $content): void

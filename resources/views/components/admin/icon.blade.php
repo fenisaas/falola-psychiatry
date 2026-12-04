@@ -41,6 +41,8 @@
         @case('tablet') <rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/> @break
         @case('mobile') <rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/> @break
         @case('refresh') <path d="M20 7v5h-5M4 17v-5h5m-4.2-4a8 8 0 0 1 13-2L20 9M4 15l2.2 3a8 8 0 0 0 13-2"/> @break
+        @case('grip') <path d="M9 5h.01m6 0h.01M9 12h.01m6 0h.01M9 19h.01m6 0h.01" stroke-width="3"/> @break
+        @case('sort') <path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/> @break
         @case('rocket') <path d="M4 15c2-6 8-10 16-11-1 8-5 14-11 16l-5-5Zm6 4-2 3-3-3m0-4-3-1 3-4 5-1"/><circle cx="15" cy="9" r="2"/> @break
     @endswitch
 </svg>

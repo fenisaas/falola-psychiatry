@@ -1,5 +1,10 @@
 @props(['administrator'])
 
+@php
+    $aboutEditor = request()->routeIs('admin.about.*');
+    $servicesEditor = request()->routeIs('admin.services.edit', 'admin.services.history');
+@endphp
+
 <header class="relative z-20 flex min-h-16 items-center justify-between gap-2 border-b border-admin-line bg-white/95 px-3.5 sm:gap-4 sm:px-6 xl:px-8 2xl:px-10">
     <div class="flex min-w-0 items-center gap-2">
         <button type="button" class="grid size-10 shrink-0 place-items-center rounded-lg text-admin-forest hover:bg-admin-mint lg:hidden" aria-label="Open navigation" aria-controls="admin-mobile-drawer" :aria-expanded="drawerOpen.toString()" @click="openDrawer()">
@@ -8,11 +13,16 @@
         <button type="button" class="hidden size-10 place-items-center rounded-lg text-admin-forest hover:bg-admin-mint lg:grid" aria-label="Toggle sidebar" aria-controls="admin-sidebar" :aria-expanded="(!collapsed).toString()" @click="toggleSidebar()">
             <x-admin.icon name="panel" />
         </button>
-        @if (request()->routeIs('admin.homepage.*'))
-            <a href="{{ route('admin.dashboard') }}" class="hidden items-center gap-1.5 rounded-sm text-xs font-bold whitespace-nowrap text-admin-forest hover:underline sm:flex">
-                <x-admin.icon name="arrow" class="size-3.5 rotate-180" /> Back to Dashboard
+        @if ($servicesEditor)
+            <a href="{{ route('admin.services.index') }}" aria-label="Back to Services Management" class="grid size-8 shrink-0 place-items-center gap-1.5 rounded-sm text-xs font-bold whitespace-nowrap text-admin-forest hover:underline sm:flex sm:size-auto">
+                <x-admin.icon name="arrow" class="size-3.5 rotate-180" /> <span class="hidden sm:inline">Back to Services</span>
             </a>
-            <span class="truncate text-xs font-bold text-admin-ink sm:ml-2 sm:border-l sm:border-admin-line sm:pl-3">Homepage</span>
+            <span class="truncate text-xs font-bold text-admin-ink sm:ml-2 sm:border-l sm:border-admin-line sm:pl-3">Services Overview</span>
+        @elseif (request()->routeIs('admin.homepage.*', 'admin.about.*'))
+            <a href="{{ route('admin.dashboard') }}" aria-label="Back to Dashboard" class="items-center gap-1.5 rounded-sm text-xs font-bold whitespace-nowrap text-admin-forest hover:underline sm:flex {{ $aboutEditor ? 'grid size-8 shrink-0 place-items-center sm:size-auto' : 'hidden' }}">
+                <x-admin.icon name="arrow" class="size-3.5 rotate-180" /> <span class="hidden sm:inline">Back to Dashboard</span>
+            </a>
+            <span class="truncate text-xs font-bold text-admin-ink sm:ml-2 sm:border-l sm:border-admin-line sm:pl-3">{{ $aboutEditor ? 'About the Practice' : 'Homepage' }}</span>
         @else
             <span class="truncate text-xs font-bold tracking-wide text-admin-deep sm:text-sm lg:hidden">Website Administration</span>
         @endif

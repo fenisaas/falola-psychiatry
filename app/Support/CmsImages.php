@@ -54,7 +54,7 @@ final class CmsImages
         }
     }
 
-    public function upload(UploadedFile $file, ?string $alt, Administrator $actor): CmsMedia
+    public function upload(UploadedFile $file, ?string $alt, Administrator $actor, string $pageTitle = 'Homepage'): CmsMedia
     {
         abort_unless(extension_loaded('gd'), 503, 'Image uploads require the GD extension.');
 
@@ -82,7 +82,7 @@ final class CmsImages
                 throw new RuntimeException('The CMS image could not be stored.');
             }
 
-            return DB::transaction(function () use ($path, $mime, $alt, $actor, $file, $info, $size): CmsMedia {
+            return DB::transaction(function () use ($path, $mime, $alt, $actor, $file, $info, $size, $pageTitle): CmsMedia {
                 $media = CmsMedia::query()->create([
                     'disk' => config('cms.media_disk'),
                     'path' => $path,
@@ -94,7 +94,7 @@ final class CmsImages
                     'height' => $info[1],
                     'byte_size' => $size,
                 ]);
-                AdminActivity::record('Uploaded homepage image', 'Homepage media', $actor, isContent: true);
+                AdminActivity::record('Uploaded '.Str::lower($pageTitle).' image', $pageTitle.' media', $actor, isContent: true);
 
                 return $media;
             });

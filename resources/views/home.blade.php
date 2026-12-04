@@ -454,7 +454,7 @@
                             ></iframe>
                         </div>
                     @else
-                        @if ($homepageEditorPreview ?? false)
+                        @if ($cmsEditorPreview ?? false)
                             <div class="grid min-h-44 place-items-center rounded-3xl border border-brand-sand bg-white/70 px-5 text-center text-sm text-brand-green">
                                 The map appears on the public homepage.
                             </div>

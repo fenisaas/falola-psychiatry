@@ -458,3 +458,106 @@
         }
     }
 }
+
+@layer components {
+    .admin-main:has(> .services-management) {
+        @apply pt-3 sm:px-6;
+    }
+
+    .services-table-card {
+        container: services-table / inline-size;
+    }
+
+    .services-table-action {
+        @apply grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-admin-line bg-white text-admin-forest hover:bg-admin-mint;
+    }
+
+    .services-quick-action {
+        @apply flex min-h-10 items-center gap-3 rounded-lg border border-admin-line bg-stone-50 px-3 py-2 text-left text-sm font-semibold text-admin-ink;
+    }
+
+    .services-quick-action:is(a, button) {
+        @apply cursor-pointer hover:border-admin-forest/45 hover:bg-admin-mint;
+    }
+
+    .services-quick-action svg {
+        @apply text-admin-forest;
+    }
+
+    .services-side-card {
+        @apply sm:px-4 sm:py-3.5;
+    }
+
+    .services-side-card > div:first-child {
+        @apply mb-2.5;
+    }
+
+    .services-preview {
+        aspect-ratio: 1.73;
+    }
+
+    .services-preview iframe {
+        width: 1680px;
+        height: 980px;
+    }
+
+    .services-progress {
+        background: conic-gradient(var(--color-admin-forest) calc(var(--completion) * 1%), var(--color-admin-mint) 0);
+    }
+
+    @container services-table (width < 36rem) {
+        .services-table,
+        .services-table tbody {
+            display: block;
+        }
+
+        .services-table thead {
+            @apply sr-only;
+        }
+
+        .services-table-row {
+            @apply grid grid-cols-[minmax(0,3.5rem)_minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-1 py-2;
+            grid-template-areas: 'photo name name' 'order status actions' 'date date date';
+        }
+
+        .services-table-row > * {
+            @apply min-w-0 w-auto p-0;
+        }
+
+        .services-grip-cell {
+            grid-area: order;
+            justify-self: start;
+        }
+
+        .services-order-cell {
+            grid-area: order;
+            justify-self: end;
+            max-width: 2.4rem;
+        }
+
+        .services-grip-cell > span {
+            width: 1rem;
+        }
+
+        .services-photo-cell {
+            grid-area: photo;
+        }
+
+        .services-name-cell {
+            grid-area: name;
+        }
+
+        .services-status-cell {
+            grid-area: status;
+        }
+
+        .services-actions-cell {
+            grid-area: actions;
+        }
+
+        .services-date-cell {
+            @apply flex flex-wrap gap-1;
+            grid-area: date;
+        }
+    }
+}

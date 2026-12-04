@@ -3,8 +3,8 @@
 @php
     $content = [
         ['home', 'Homepage', [], 'admin.homepage.edit'],
-        ['person', 'About the Practice'],
-        ['layers', 'Services', ['Service overview', 'Service pages']],
+        ['person', 'About the Practice', [], 'admin.about.edit'],
+        ['layers', 'Services', ['admin.services.edit' => 'Services Overview', 'admin.services.index' => 'All Services']],
         ['video', 'Telepsychiatry'],
         ['file', 'Patient Information'],
         ['clipboard', 'Office Fees & Policies'],

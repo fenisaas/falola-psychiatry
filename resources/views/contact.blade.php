@@ -39,7 +39,7 @@
                     </p>
                     <div class="mt-7 flex flex-col gap-3 sm:flex-row">
                         <x-site.button-link :href="route('appointments')" icon="calendar">
-                            Book an Appointmentt
+                            Book an Appointment
                         </x-site.button-link>
                         <x-site.button-link :href="$details['phone']['href']" variant="outline" icon="phone">
                             {{ $details['phone']['label'] }}

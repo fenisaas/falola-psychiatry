@@ -23,6 +23,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $config = $this->app['config'];
+        if ($this->app->isProduction() && in_array($config->get('session.driver'), ['cookie', 'array'], true)) {
+            $config->set('session.driver', 'database');
+        }
+
         $this->app->bind(TebraIntegration::class, fn ($app): TebraIntegration => new TebraIntegration($app['config'], $app->make(TebraPublication::class)));
     }
 

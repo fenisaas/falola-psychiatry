@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Providers\AppServiceProvider;
 use App\Support\ProductionDatabase;
 use App\Support\ReleaseFailure;
 use Illuminate\Cache\RateLimiter;
@@ -10,10 +11,24 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use PDOException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class ApplicationReadinessTest extends TestCase
 {
+    #[TestWith(['production', 'array', 'database'])]
+    #[TestWith(['production', 'file', 'file'])]
+    #[TestWith(['local', 'cookie', 'cookie'])]
+    public function test_session_storage_uses_the_production_policy_only_when_required(string $environment, string $configured, string $expected): void
+    {
+        $this->app->instance('env', $environment);
+        config(['session.driver' => $configured]);
+
+        (new AppServiceProvider($this->app))->register();
+
+        $this->assertSame($expected, $this->app['session']->getDefaultDriver());
+    }
+
     public function test_missing_production_database_selection_keeps_readiness_and_admin_closed(): void
     {
         $this->app->instance('env', 'production');

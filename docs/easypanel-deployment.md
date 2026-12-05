@@ -24,7 +24,7 @@ Enter these in the App service **Environment** panel. Use existing production va
 | `APP_URL`, `APP_KEY` | The site's canonical HTTPS URL and existing Laravel encryption key. For a new installation, use a securely generated Laravel `base64:` key. Preserve the key in the secret store and backup. |
 | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | `mysql` and the existing MySQL service values. Set all six values explicitly. Use the internal host and port, normally `3306`, and the password assigned to the application database user. |
 | `DB_URL`, `DB_SOCKET` | Leave both unset. The application uses the explicit MySQL TCP settings above. |
-| `SESSION_DRIVER`, `CACHE_STORE` | Recommended `database` for both so overlapping deployments share sessions and rate limits. If set, `SESSION_CONNECTION`, `DB_CACHE_CONNECTION` and `DB_CACHE_LOCK_CONNECTION` must be `mysql`. |
+| `SESSION_DRIVER`, `CACHE_STORE` | Recommended `database` for both so overlapping deployments share sessions and rate limits. Production automatically uses database sessions if the supplied session driver is `cookie` or `array`. If set, `SESSION_CONNECTION`, `DB_CACHE_CONNECTION` and `DB_CACHE_LOCK_CONNECTION` must be `mysql`. |
 | `CMS_MEDIA_DISK` | `local`. Keep Laravel's default storage path, `/var/www/html/storage`. |
 | `ADMIN_PASSWORD_RESET_ENABLED`, `MAIL_MAILER` | Optional email password recovery uses `true` and `smtp`. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Optional password recovery requires working SMTP credentials and a verified sender. Set `MAIL_SCHEME` if your mail provider requires a specific scheme. |

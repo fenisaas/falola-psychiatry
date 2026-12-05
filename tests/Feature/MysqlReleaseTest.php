@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Administrator;
 use App\Models\CmsMedia;
 use App\Models\CmsPage;
+use App\Providers\AppServiceProvider;
 use App\Support\CmsInitializers;
 use App\Support\CmsRevisions;
 use App\Support\ContactPhoneSnapshot;
@@ -40,6 +41,8 @@ class MysqlReleaseTest extends TestCase
     public function test_mysql_release_preserves_authorization_cms_and_existing_owner_across_repeated_runs(): void
     {
         $this->configureProduction();
+        config(['session.driver' => 'cookie']);
+        (new AppServiceProvider($this->app))->register();
         Notification::fake();
         $token = $this->writeAuthorization();
 
@@ -58,6 +61,7 @@ class MysqlReleaseTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Personalized, Evidence-Based Psychiatric Care');
         $this->get('/admin')->assertRedirectToRoute('admin.login');
         $this->get('/admin/register')->assertOk()->assertSee('Verify setup token')->assertDontSee('release-owner@example.test');
+        $this->assertGreaterThan(0, DB::table('sessions')->count());
         $this->assertDatabaseEmpty('administrators');
         $this->assertSame(0, Artisan::call('release:prepare', [], $output));
         $output->fetch();

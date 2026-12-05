@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'phone' => ['href' => 'tel:+16593466314', 'label' => '(659) 346-6314'],
+
     'insurance_providers' => [
         'Medicare',
         'United Health care',

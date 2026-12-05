@@ -2,36 +2,47 @@
 
 namespace App\Console\Commands;
 
-use App\Support\AdministratorAccounts;
-use App\Support\AdminResetDelivery;
 use App\Support\CmsInitializers;
-use App\Support\ProvisionProductionOwner;
+use App\Support\ContactPublication;
+use App\Support\InitialOwnerRegistration;
+use App\Support\ProductionDatabase;
+use App\Support\ProductionReadiness;
 use App\Support\ReleaseFailure;
+use App\Support\TebraPublication;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
-use Illuminate\Support\Str;
-use PDO;
 use Throwable;
 
 class PrepareProductionRelease extends Command
 {
     protected $signature = 'release:prepare';
 
-    protected $description = 'Prepare the database, CMS and first Owner before starting the production web server';
+    protected $description = 'Prepare the database, CMS and initial Owner registration before starting the web server';
 
-    public function handle(CmsInitializers $cms, ProvisionProductionOwner $owner, AdministratorAccounts $accounts, AdminResetDelivery $delivery): int
-    {
+    public function handle(
+        CmsInitializers $cms,
+        InitialOwnerRegistration $registration,
+        ProductionDatabase $database,
+        ProductionReadiness $readiness,
+        TebraPublication $tebra,
+        ContactPublication $contact,
+    ): int {
         $stage = 'runtime validation';
 
         try {
-            $this->validateRuntime();
+            $readiness->validateRuntime();
+
+            $stage = 'validating MySQL configuration';
+            $database->connection();
+
+            $stage = 'checking private media storage';
+            $readiness->verifyStorage(probeWrites: true);
 
             $stage = 'waiting for MySQL';
             $this->info('Release: checking MySQL connectivity.');
-            $connection = $this->connect();
+            $connection = $this->connect($database);
             $connection->setReconnector(fn () => throw new ReleaseFailure('The locked MySQL connection was lost. Check the database and redeploy.'));
 
             $stage = 'acquiring the MySQL release lock';
@@ -51,16 +62,28 @@ class PrepareProductionRelease extends Command
                     throw new ReleaseFailure('Migrations failed. Check MySQL schema permissions and the last pending migration before redeploying.');
                 }
 
+                $stage = 'checking the migrated database schema';
+                $readiness->verifySchema($connection);
+
                 $stage = 'initializing CMS modules';
                 $initialized = $cms->initializeMissing();
                 $this->info($initialized === [] ? 'Release: CMS history is already initialized.' : 'Release: initialized '.implode(', ', $initialized).'.');
 
-                $stage = 'verifying Owner access';
-                $provisioned = $owner->ensureReady($accounts, $delivery);
-                $this->info($provisioned ? 'Release: SMTP accepted the first Owner activation email.' : 'Release: an active Owner already exists.');
+                $stage = 'confirming published Tebra settings';
+                if (! $tebra->reconcile()) {
+                    throw new ReleaseFailure('The approved Tebra settings could not be confirmed.');
+                }
 
-                $stage = 'checking database readiness';
-                $pdo->query('SELECT 1')->closeCursor();
+                $stage = 'confirming the published practice telephone';
+                if (! $contact->reconcile()) {
+                    throw new ReleaseFailure('The published practice telephone could not be confirmed.');
+                }
+
+                $stage = 'initializing Owner registration';
+                $this->info('Release: '.$registration->initialize());
+
+                $stage = 'checking application readiness';
+                $readiness->verifyInitialized($cms);
             } finally {
                 $query = $pdo->prepare('SELECT RELEASE_LOCK(?)');
                 $query->execute([$lock]);
@@ -83,76 +106,11 @@ class PrepareProductionRelease extends Command
         return self::SUCCESS;
     }
 
-    private function validateRuntime(): void
+    private function connect(ProductionDatabase $database): Connection
     {
-        if (! app()->isProduction() || config('app.debug') !== false || config('session.secure') !== true) {
-            throw new ReleaseFailure('Set APP_ENV=production, APP_DEBUG=false and SESSION_SECURE_COOKIE=true.');
-        }
-
-        $url = config('app.url');
-        $parts = is_string($url) ? parse_url($url) : false;
-        if (! $parts || ($parts['scheme'] ?? null) !== 'https' || ! filter_var($url, FILTER_VALIDATE_URL)
-            || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
-            throw new ReleaseFailure('Set APP_URL to the public HTTPS address.');
-        }
-
-        try {
-            app('encrypter');
-        } catch (Throwable) {
-            throw new ReleaseFailure('Set a valid APP_KEY in Easypanel and keep it across releases.');
-        }
-
-        if (config('database.default') !== 'mysql' || ! extension_loaded('pdo_mysql')) {
-            throw new ReleaseFailure('Set DB_CONNECTION=mysql and use the PHP image with PDO MySQL.');
-        }
-
-        if (! extension_loaded('gd') || ! function_exists('imagejpeg') || ! function_exists('imagepng') || ! function_exists('imagewebp')) {
-            throw new ReleaseFailure('GD must support JPEG, PNG and WebP. Rebuild the production image.');
-        }
-
-        if (config('cms.media_disk') !== 'local') {
-            throw new ReleaseFailure('Set CMS_MEDIA_DISK=local for the Easypanel private media volume.');
-        }
-
-        foreach ([storage_path('framework/cache/data'), storage_path('framework/sessions'), storage_path('framework/views'), storage_path('logs'), app()->bootstrapPath('cache')] as $path) {
-            if (! is_dir($path) || ! is_writable($path)) {
-                throw new ReleaseFailure('Laravel runtime directories must be writable by the web server user. Check storage and bootstrap/cache.');
-            }
-        }
-
-        $disk = Storage::disk('local');
-        $probe = '.release-'.Str::uuid();
-
-        try {
-            if (! $disk->put($probe, $probe, 'private') || $disk->get($probe) !== $probe || ! $disk->delete($probe)) {
-                throw new ReleaseFailure('The private media disk must allow writing, reading and deleting files.');
-            }
-        } catch (Throwable) {
-            throw new ReleaseFailure('Check the permissions and free space of the private media volume.');
-        }
-
-        $manifestPath = public_path('build/manifest.json');
-        if (! is_readable($manifestPath) || ! is_readable(public_path('build/fonts-manifest.json')) || is_file(public_path('hot'))) {
-            throw new ReleaseFailure('Production Vite assets are missing or a development hot file is present. Rebuild the image.');
-        }
-
-        $manifest = json_decode(file_get_contents($manifestPath), true);
-        foreach (['resources/css/app.css', 'resources/js/app.js', 'resources/css/admin.css', 'resources/js/admin.js'] as $entry) {
-            $asset = $manifest[$entry]['file'] ?? null;
-            if (! is_string($asset) || ! is_readable(public_path('build/'.$asset))) {
-                throw new ReleaseFailure('The public and administration Vite entry points must be included in the image.');
-            }
-        }
-    }
-
-    private function connect(): Connection
-    {
-        $options = config('database.connections.mysql.options') ?? [];
-        config(['database.connections.mysql.options' => [PDO::ATTR_TIMEOUT => 3] + $options]);
-
         for ($attempt = 1; $attempt <= 8; $attempt++) {
             try {
-                $connection = DB::connection('mysql');
+                $connection = $database->connection();
                 $connection->getPdo()->query('SELECT 1')->closeCursor();
 
                 return $connection;

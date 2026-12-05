@@ -33,8 +33,12 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Thu, Dec 3, 2026')
             ->assertSee('Not configured')
             ->assertSee('5 of 6 checks complete')
-            ->assertSee('Testimonials available · reviews need practice approval')
+            ->assertSee('Testimonials available · verify publication authorization')
             ->assertSee('No content updates yet')
+            ->assertSee('href="'.route('admin.insurance.index').'"', false)
+            ->assertDontSee('SEO Management')
+            ->assertDontSee('Google Reviews')
+            ->assertDontSee('Upcoming')
             ->assertDontSee('2,846')
             ->assertHeaderContains('Cache-Control', 'no-store');
 

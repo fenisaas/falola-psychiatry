@@ -4,8 +4,10 @@ namespace App\Support;
 
 use App\Models\AdminActivity;
 use App\Models\Administrator;
+use App\Models\CmsMedia;
 use App\Models\CmsPage;
 use App\Models\CmsRevision;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -31,14 +33,15 @@ final class CmsRevisions
     }
 
     /** @param list<array{key: string, fields: array<string, mixed>, media_ids?: list<int>}> $sections */
-    public function publishChanges(CmsPage $page, Administrator $actor, array $sections, string $expectedVersion): CmsRevision
+    public function publishChanges(CmsPage $page, Administrator $actor, array $sections, string $expectedVersion, ?Closure $beforePublish = null): CmsRevision
     {
         Gate::forUser($actor)->authorize('publish-website-content');
         $this->validateSections($sections);
 
-        return DB::transaction(function () use ($page, $actor, $sections, $expectedVersion): CmsRevision {
+        return DB::transaction(function () use ($page, $actor, $sections, $expectedVersion, $beforePublish): CmsRevision {
             $this->lockPage($page);
             $this->requireVersion($page, $expectedVersion);
+            $beforePublish?->__invoke();
             $draft = $page->currentDraft()->first();
 
             if ($draft === null || $draft->sections != $sections) {
@@ -105,16 +108,21 @@ final class CmsRevisions
         }, attempts: 3);
     }
 
-    public function restoreAsDraft(CmsPage $page, CmsRevision $revision, Administrator $actor, ?string $expectedVersion = null): CmsRevision
+    /** @param list<array{key: string, fields: array<string, mixed>, media_ids?: list<int>}>|null $sections */
+    public function restoreAsDraft(CmsPage $page, CmsRevision $revision, Administrator $actor, ?string $expectedVersion = null, ?array $sections = null): CmsRevision
     {
         Gate::forUser($actor)->authorize('manage-website-content');
 
-        return DB::transaction(function () use ($page, $revision, $actor, $expectedVersion): CmsRevision {
+        if ($sections !== null) {
+            $this->validateSections($sections);
+        }
+
+        return DB::transaction(function () use ($page, $revision, $actor, $expectedVersion, $sections): CmsRevision {
             $this->lockPage($page);
             $this->requireVersion($page, $expectedVersion);
             $source = $page->revisions()->findOrFail($revision->getKey());
 
-            $draft = $this->makeDraft($page, $actor, $source->sections, $source);
+            $draft = $this->makeDraft($page, $actor, $sections ?? $source->sections, $source);
             AdminActivity::record('Restored revision '.$source->number.' as a draft', $page->title, $actor, 'draft', isContent: true);
 
             return $draft;
@@ -124,6 +132,11 @@ final class CmsRevisions
     /** @param list<array{key: string, fields: array<string, mixed>, media_ids?: list<int>}> $sections */
     private function makeDraft(CmsPage $page, ?Administrator $actor, array $sections, ?CmsRevision $source = null): CmsRevision
     {
+        $mediaIds = app(MediaUsage::class)->assetIds($sections);
+        if ($mediaIds !== [] && CmsMedia::query()->whereKey($mediaIds)->orderBy('id')->lockForUpdate()->pluck('id')->count() !== count($mediaIds)) {
+            throw ValidationException::withMessages(['sections' => 'An image was removed from the media library. Choose an available image.']);
+        }
+
         $page->revisions()->where('status', 'draft')->update(['status' => 'archived']);
 
         $revision = new CmsRevision;
@@ -136,7 +149,6 @@ final class CmsRevisions
         ]);
         $page->revisions()->save($revision);
 
-        $mediaIds = collect($sections)->flatMap(fn (array $section): array => $section['media_ids'] ?? [])->unique()->all();
         $revision->media()->attach($mediaIds);
 
         return $revision;

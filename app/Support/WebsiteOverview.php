@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\CmsMedia;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -30,10 +31,12 @@ final class WebsiteOverview
             return 0;
         }
 
-        return count(array_filter(
+        $bundled = count(array_filter(
             File::allFiles($path),
             fn (SplFileInfo $file): bool => in_array(strtolower($file->getExtension()), ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif'], true),
         ));
+
+        return $bundled + CmsMedia::query()->where('disk', '!=', 'bundled')->whereIn('mime_type', array_keys(CmsMedia::IMAGE_TYPES))->count();
     }
 
     /** @return list<array{label: string, complete: bool, state: string, tone: string}> */
@@ -45,10 +48,10 @@ final class WebsiteOverview
             : Route::has('home') && View::exists('home') && File::exists(public_path('images/home/hero-mountains.webp'));
         $hasServices = Route::has(['services.index', 'services.show']) && View::exists('services.show')
             && ServicePageCatalog::slugs() !== [];
-        $hasAddress = Route::has('contact') && filled(config('practice.address.line_1')) && filled(config('practice.address.city_state_zip'));
+        $hasAddress = Route::has('contact') && filled(app(ContactPublication::class)->current()['address']['full'] ?? null);
         $hasTebra = $this->tebra->schedulerUrl() !== null && $this->tebra->portalUrl() !== null;
-        $hasInsurers = ! empty(config('practice.insurance_providers'));
-        $hasTestimonials = TestimonialCatalog::all() !== [];
+        $hasInsurers = app(InsuranceCollection::class)->published($published) !== [];
+        $hasTestimonials = app(TestimonialCollection::class)->published($published) !== [];
 
         return [
             $this->item('Homepage content', $hasHomepage, $published === null ? 'Available · CMS setup pending' : 'CMS published'),
@@ -57,9 +60,9 @@ final class WebsiteOverview
             $this->item('Appointment and patient portal links', $hasTebra, 'Configured', 'Configuration needed'),
             $this->item('Insurance providers', $hasInsurers),
             [
-                'label' => 'Testimonials and reviews',
+                'label' => 'Testimonials',
                 'complete' => false,
-                'state' => $hasTestimonials ? 'Testimonials available · reviews need practice approval' : 'Testimonials missing · reviews need practice approval',
+                'state' => $hasTestimonials ? 'Testimonials available · verify publication authorization' : 'No published testimonials',
                 'tone' => 'pending',
             ],
         ];

@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\CmsRevision;
+use Illuminate\View\View;
+
 final class HomepageContent extends CmsPageContent
 {
     public const SLUG = 'home';
@@ -33,19 +36,53 @@ final class HomepageContent extends CmsPageContent
     ];
 
     /** @return array<string, mixed> */
-    protected function publicViewData(): array
+    protected function publicViewData(array $content, bool $preview): array
     {
-        $bySlug = array_column($this->services(), null, 'slug');
-        $order = app(ServicesContent::class)->publishedOrder();
-
         return [
-            'services' => array_map(fn (string $slug): array => $bySlug[$slug], $order),
-            'testimonials' => TestimonialCatalog::all(),
-            'insurers' => config('practice.insurance_providers', []),
+            'services' => $this->services($preview),
         ];
     }
 
     /** @return array<string, array<string, mixed>> */
+    public function render(?CmsRevision $revision, bool $preview = false, bool $editor = false, ?array $workingCopy = null): View
+    {
+        return parent::render($revision, $preview, $editor, $workingCopy)
+            ->with('testimonials', app(TestimonialCollection::class)->published($revision))
+            ->with('insurers', app(InsuranceCollection::class)->published($revision, $preview));
+    }
+
+    public function historicalPreview(CmsRevision $revision): View
+    {
+        return parent::render($revision, preview: true, editor: true)
+            ->with('testimonials', app(TestimonialCollection::class)->historical($revision))
+            ->with('insurers', app(InsuranceCollection::class)->historical($revision));
+    }
+
+    public function pack(array $content): array
+    {
+        $reference = app(TestimonialCollection::class)->page(working: false)?->publishedRevision?->getKey();
+        if ($reference !== null) {
+            $content['testimonials']['collection_revision'] = $reference;
+        }
+
+        $insurance = app(InsuranceCollection::class)->page(working: false)?->publishedRevision?->getKey();
+        if ($insurance !== null) {
+            $content['insurance']['collection_revision'] = $insurance;
+        }
+
+        return parent::pack($content);
+    }
+
+    public function unpack(CmsRevision $revision): array
+    {
+        $content = parent::unpack($revision);
+        $approved = $this->approved();
+        $content['testimonials'] = array_intersect_key($content['testimonials'], $approved['testimonials']);
+        $content['insurance'] = array_intersect_key($content['insurance'], $approved['insurance']);
+
+        return $content;
+    }
+
     public function approved(): array
     {
         $officePath = config('practice.address.photo_path');
@@ -119,26 +156,12 @@ final class HomepageContent extends CmsPageContent
     }
 
     /** @return list<array{name: string, slug: string, image: string, alt: string}> */
-    public function services(): array
+    public function services(bool $preview = false): array
     {
-        $cards = [
-            ['ADHD', 'adhd', 'A person completing a written checklist.'],
-            ['Anxiety', 'anxiety', 'Portrait of a thoughtful person.'],
-            ['Depression', 'depression', 'A person sitting thoughtfully on a couch.'],
-            ['Bipolar Disorders', 'bipolar-disorders', 'A conversation in a professional office.'],
-            ['Trauma', 'trauma', 'Two people in a therapy conversation.'],
-            ['OCD', 'ocd', 'A person completing a written form.'],
-            ['Addiction', 'addiction', 'A quiet breakfast setting with coffee.'],
-            ['Schizophrenia', 'schizophrenia', 'A quiet home in a green landscape.'],
-            ['Brief Psychotherapies', 'brief-psychotherapies', 'Two people talking in a therapy setting.'],
-            ['Academic Coaching', 'academic-coaching', 'A graduation cap and diploma.'],
-        ];
+        $services = app(ServicesContent::class);
+        $published = $services->published();
+        $listing = ($published ? $services->unpack($published) : $services->approved())['listing'];
 
-        return array_map(fn (array $card): array => [
-            'name' => $card[0],
-            'slug' => $card[1],
-            'image' => 'service-'.($card[1] === 'bipolar-disorders' ? 'bipolar' : $card[1]).'.jpg',
-            'alt' => $card[2],
-        ], $cards);
+        return ServicesContent::cards($listing, $preview);
     }
 }

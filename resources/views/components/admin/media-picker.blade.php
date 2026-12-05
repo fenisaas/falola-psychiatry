@@ -32,8 +32,9 @@
 
         <div x-show="!loading" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <template x-for="image in images" :key="image.id">
-                <button type="button" @click="choose(image)" class="grid min-w-0 cursor-pointer content-start gap-1 rounded-xl border border-admin-line bg-white p-2 text-left hover:border-admin-forest hover:bg-admin-mint">
-                    <img :src="image.url" alt="" loading="lazy" class="aspect-[3/2] w-full rounded-lg bg-admin-workspace object-cover">
+                <button type="button" @click="choose(image)" :disabled="!image.url" class="grid min-w-0 cursor-pointer content-start gap-1 rounded-xl border border-admin-line bg-white p-2 text-left hover:border-admin-forest hover:bg-admin-mint disabled:cursor-not-allowed">
+                    <img :src="image.url" x-show="image.url" alt="" loading="lazy" class="aspect-[3/2] w-full rounded-lg bg-admin-workspace object-cover">
+                    <span x-show="!image.url" class="grid aspect-[3/2] place-items-center rounded-lg bg-admin-workspace p-2 text-center text-xs text-admin-muted">Preview unavailable</span>
                     <span x-text="image.name" class="text-xs font-bold break-all"></span>
                     <span x-text="imageDetails(image)" class="text-[0.6875rem] leading-tight text-admin-muted"></span>
                     <span x-show="image.alt" x-text="image.alt" class="line-clamp-2 text-[0.6875rem] leading-tight text-admin-muted"></span>

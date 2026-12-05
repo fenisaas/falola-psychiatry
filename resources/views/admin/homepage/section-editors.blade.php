@@ -9,9 +9,10 @@
     <div class="homepage-field-group">
         <h3 class="text-sm font-bold">Current providers <span class="ml-1 text-xs font-medium text-admin-muted">Read only</span></h3>
         <ul class="grid grid-cols-2 gap-2">
-            @foreach ($insurers as $insurer)
-                <li class="rounded-lg border border-admin-line px-2.5 py-2 text-xs font-semibold">{{ $insurer }}</li>
-            @endforeach
+            <x-admin.button variant="outline" :href="route('admin.insurance.index')" class="w-fit">Manage Insurance Providers</x-admin.button>
+            @if ($hasLegacyInsuranceDraft)
+                <p class="rounded-lg bg-amber-50 p-2.5 text-xs leading-5 text-amber-950">This draft contains provider entries from an earlier Homepage revision. Review the preserved revision history and transfer approved changes through Accepted Insurance Management.</p>
+            @endif
         </ul>
     </div>
 </div>
@@ -72,15 +73,11 @@
         <x-admin.homepage-field section="testimonials" field="interval" label="Rotation interval" kind="number" min="3000" max="15000" step="500" hint="Enter 3,000–15,000 milliseconds in 500 ms increments." />
     </div>
     <div class="homepage-field-group">
-        <h3 class="text-sm font-bold">Approved testimonials <span class="ml-1 text-xs font-medium text-admin-muted">Read only</span></h3>
-        <div class="divide-y divide-admin-line rounded-lg border border-admin-line">
-            @foreach ($testimonials as $testimonial)
-                <details class="px-3 py-2.5">
-                    <summary class="flex cursor-pointer items-center justify-between gap-2 text-xs font-bold">{{ $testimonial['name'] }} <span class="font-medium text-admin-muted">{{ $testimonial['date'] }}</span><x-admin.icon name="chevron" class="size-3.5" /></summary>
-                    <blockquote class="mt-2 text-xs leading-5 text-admin-muted">{{ $testimonial['quote'] }}</blockquote>
-                </details>
-            @endforeach
-        </div>
+        <p class="text-xs leading-5 text-admin-muted">Manage quotes, attribution, ordering and publication in the testimonial collection.</p>
+        @if ($hasLegacyTestimonialDraft)
+            <p class="rounded-lg bg-amber-50 p-2.5 text-xs leading-5 text-amber-950">This Homepage draft contains testimonial entries from an earlier version. The original revision is preserved in history. Review it and transfer any approved changes through Testimonials Management.</p>
+        @endif
+        <x-admin.button variant="outline" :href="route('admin.testimonials.index')" class="w-fit">Manage Testimonials</x-admin.button>
     </div>
 </div>
 
@@ -95,10 +92,9 @@
     <div class="homepage-field-group"><x-admin.homepage-image section="office" label="Office building photograph" /></div>
     <div class="homepage-field-group">
         <h3 class="text-sm font-bold">Practice location <span class="ml-1 text-xs font-medium text-admin-muted">Read only</span></h3>
-        <p class="text-sm leading-6 text-admin-muted">{{ config('practice.address.full') }}</p>
+        <p class="text-sm leading-6 text-admin-muted">{{ $publishedContactDetails['address']['full'] ?? 'Temporarily unavailable' }}</p>
         <div class="flex flex-wrap gap-3 text-xs font-semibold">
-            <a href="{{ config('practice.address.directions_url') }}" target="_blank" rel="noopener noreferrer" class="text-admin-forest underline underline-offset-4">Directions destination</a>
-            <a href="{{ config('practice.address.map_embed_url') }}" target="_blank" rel="noopener noreferrer" class="text-admin-forest underline underline-offset-4">Map configuration</a>
+            <a href="{{ route('admin.contact-information.edit', ['section' => 'map']) }}" class="text-admin-forest underline underline-offset-4">Manage map and directions</a>
         </div>
     </div>
 </div>

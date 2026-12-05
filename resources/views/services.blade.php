@@ -3,8 +3,6 @@
 @section('title', 'Services | Falola Psychiatry Practice')
 @section('meta_description', 'Explore the areas of mental health care listed by Falola Psychiatry Practice, including telepsychiatry for patients located in Alabama.')
 
-@php($services = \App\Support\ServicesContent::cards($content['listing']))
-
 @section('content')
     <section id="services-introduction" class="overflow-hidden bg-brand-ivory">
         <div class="mx-auto grid max-w-[90rem] lg:min-h-[25rem] lg:grid-cols-[0.9fr_1.1fr]">
@@ -61,6 +59,7 @@
                         :slug="$service['slug']"
                         :description="$service['description']"
                         :image="$service['image']"
+                        :image-url="$service['imageUrl'] ?? null"
                         :alt="$service['alt']"
                         :position="$service['position']"
                     />

@@ -15,14 +15,14 @@
             ['eye', 'Website Visits', null, 'Last 30 days'],
             ['users', 'Page Views', null, 'Last 30 days'],
             ['file', 'Published Pages', $publishedPages, 'Public routes and service pages'],
-            ['image', 'Media Files', $mediaFiles, 'Images bundled with the website'],
+            ['image', 'Media Files', $mediaFiles, 'Bundled and uploaded images'],
         ];
 
         $actions = [
             ['pencil', 'Edit Homepage', route('admin.homepage.edit')],
-            ['image', 'Manage Images', null],
-            ['plus-circle', 'Add Testimonial', null],
-            ['star', 'Update Insurance', null],
+            ['image', 'Manage Images', route('admin.media.index')],
+            ['plus-circle', 'Add Testimonial', route('admin.testimonials.index', ['add' => 1])],
+            ['star', 'Update Insurance', route('admin.insurance.index')],
         ];
     @endphp
 
@@ -58,17 +58,13 @@
             <x-admin.card title="Quick Actions" class="order-1">
                 <div class="grid gap-3 min-[375px]:grid-cols-2">
                     @foreach ($actions as [$icon, $label, $href])
-                        @php($tag = $href ? 'a' : 'div')
-                        <{{ $tag }} @if ($href) href="{{ $href }}" @else role="group" aria-label="{{ $label }} (upcoming)" @endif @class(['flex min-h-14 items-center gap-2.5 rounded-xl border border-admin-line bg-linear-to-b from-white to-stone-50 px-3 py-2.5 sm:gap-3', 'hover:border-admin-forest/40 hover:bg-admin-mint' => $href])>
+                        <a href="{{ $href }}" class="flex min-h-14 items-center gap-2.5 rounded-xl border border-admin-line bg-linear-to-b from-white to-stone-50 px-3 py-2.5 hover:border-admin-forest/40 hover:bg-admin-mint sm:gap-3">
                             <x-admin.icon :name="$icon" class="size-6 text-admin-forest" />
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm leading-tight font-bold">{{ $label }}</p>
-                                @unless ($href)
-                                    <p class="mt-0.5 text-[0.6875rem] font-medium text-admin-muted">Upcoming</p>
-                                @endunless
                             </div>
                             <x-admin.icon name="arrow" class="size-4 text-admin-forest/60 min-[375px]:max-sm:hidden" />
-                        </{{ $tag }}>
+                        </a>
                     @endforeach
                 </div>
             </x-admin.card>

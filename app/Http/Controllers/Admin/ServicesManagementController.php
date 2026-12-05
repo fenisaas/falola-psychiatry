@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CmsPage;
-use App\Support\ServicePageCatalog;
+use App\Support\IndividualServiceContent;
 use App\Support\ServicesConfiguration;
 use App\Support\ServicesContent;
 use Illuminate\View\View;
@@ -19,8 +19,9 @@ class ServicesManagementController extends Controller
         $publicContent = $published ? $services->unpack($published) : $services->approved();
         $workingContent = $working ? $services->unpack($working) : $publicContent;
         $slugs = ServicesContent::slugs();
-        $liveSlugs = array_intersect($slugs, ServicePageCatalog::slugs());
-        $publishedCount = count($liveSlugs);
+        $individualPages = CmsPage::query()->whereIn('slug', array_map(IndividualServiceContent::pageSlug(...), $slugs))
+            ->with(['currentDraft.creator', 'publishedRevision.creator'])->get()->keyBy('slug');
+        $publishedCount = $individualPages->filter(fn (CmsPage $individual): bool => $individual->publishedRevision !== null)->count();
         $orderConfigured = $published !== null && count($publicContent['listing']['order']) === count($slugs)
             && array_diff($slugs, $publicContent['listing']['order']) === [];
         $complete = $published !== null && $configuration->isComplete($publicContent);
@@ -33,17 +34,24 @@ class ServicesManagementController extends Controller
         $updates = $page ? $this->serviceUpdates($page, $services, $slugs) : [];
         $cards = [];
 
-        foreach (ServicesContent::cards($workingContent['listing']) as $service) {
+        foreach (ServicesContent::cards($workingContent['listing'], preview: true) as $service) {
             $slug = $service['slug'];
+            $individual = $individualPages->get(IndividualServiceContent::pageSlug($slug));
+            $lastRevision = $individual?->currentDraft ?? $individual?->publishedRevision;
             $cards[$slug] = [
                 'name' => $service['name'],
-                'thumbnail' => asset('images/home/'.$service['image']),
+                'thumbnail' => $service['imageUrl'] ?? asset('images/home/'.$service['image']),
                 'url' => route('services.show', ['service' => $slug]),
+                'editorUrl' => route('admin.service.edit', ['service' => $slug]),
+                'historyUrl' => route('admin.service.edit', ['service' => $slug, 'workspace' => 'history']),
                 'metadataUrl' => route('admin.services.edit', ['section' => 'listing', 'service' => $slug]).'#service-'.$slug,
-                'date' => $updates[$slug]['date'] ?? null,
-                'actor' => $updates[$slug]['actor'] ?? null,
+                'date' => $lastRevision?->created_at->copy()->timezone(config('admin.timezone'))->format('M j, Y') ?? $updates[$slug]['date'] ?? null,
+                'actor' => $lastRevision ? $lastRevision->creator?->name : ($updates[$slug]['actor'] ?? null),
+                'listingDate' => $updates[$slug]['date'] ?? null,
+                'listingActor' => $updates[$slug]['actor'] ?? null,
                 'revision' => $updates[$slug]['revision'] ?? $published?->number,
-                'live' => in_array($slug, $liveSlugs, true),
+                'live' => $individual?->publishedRevision !== null,
+                'draft' => $individual?->currentDraft !== null,
             ];
         }
 

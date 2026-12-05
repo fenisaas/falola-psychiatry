@@ -40,9 +40,6 @@
                             @if ($working)
                                 <x-admin.button variant="outline" @click="beginOrdering()" class="min-h-9 px-2.5 py-1.5 text-xs min-[1280px]:hidden"><x-admin.icon name="sort" class="size-4" /> Reorder</x-admin.button>
                             @endif
-                            <span aria-disabled="true" class="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-admin-forest px-2.5 text-xs font-bold text-white/90">
-                                <x-admin.icon name="plus" class="size-3.5" /> Add Service <span class="rounded-sm bg-white/20 px-1 py-0.5 text-[0.625rem]">Upcoming</span>
-                            </span>
                         </div>
                     </div>
 
@@ -118,27 +115,28 @@
                                     <td class="services-status-cell px-2 py-1">
                                         <span
                                             class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[0.6875rem] leading-none font-semibold whitespace-nowrap"
-                                            :class="hasServiceChanges(slug) ? 'bg-amber-50 text-amber-900' : (cards[slug].live ? 'bg-admin-mint text-admin-deep' : 'bg-admin-workspace text-admin-muted')"
+                                            :class="(hasServiceChanges(slug) || cards[slug].draft) ? 'bg-amber-50 text-amber-900' : (cards[slug].live ? 'bg-admin-mint text-admin-deep' : 'bg-admin-workspace text-admin-muted')"
                                         >
                                             <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>
-                                            <span x-text="hasServiceChanges(slug) ? (dirty ? 'Unsaved order' : 'Draft changes') : (cards[slug].live ? 'Published' : 'Unavailable')"></span>
+                                            <span x-text="hasServiceChanges(slug) ? (dirty ? 'Unsaved order' : 'Draft changes') : (cards[slug].draft ? 'Service draft' : (cards[slug].live ? 'Published' : 'Bundled content'))"></span>
                                         </span>
                                     </td>
                                     <td class="services-actions-cell px-1 py-1">
                                         <div class="flex justify-end gap-1.5">
-                                            @if ($working)
-                                                <a :href="cards[slug].metadataUrl" :aria-label="'Edit listing details for ' + cards[slug].name" title="Edit listing details" class="services-table-action">
-                                                    <x-admin.icon name="pencil" class="size-4" />
-                                                </a>
-                                            @endif
+                                            <a :href="cards[slug].editorUrl" :aria-label="'Edit ' + cards[slug].name" title="Edit service page" class="services-table-action">
+                                                <x-admin.icon name="pencil" class="size-4" />
+                                            </a>
                                             <details class="relative" @click.outside="if ($el.open) $el.open = false" @keydown.escape.stop="if ($el.open) { $el.open = false; $el.querySelector('summary').focus() }">
                                                 <summary :id="'service-actions-' + slug" :aria-label="'Actions for ' + cards[slug].name" class="services-table-action list-none">
                                                     <x-admin.icon name="ellipsis" class="size-4" />
                                                 </summary>
                                                 <div class="absolute top-full right-0 z-20 mt-1 grid w-44 gap-1 rounded-xl border border-admin-line bg-white p-1.5 shadow-lg">
                                                     <a :href="cards[slug].url" target="_blank" rel="noopener noreferrer" class="flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold hover:bg-admin-mint"><x-admin.icon name="external" class="size-4" /> View public page</a>
-                                                    <button type="button" @click="selectedService = slug; $refs.serviceRevision.showModal(); $el.closest('details').open = false" class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-left text-xs font-semibold hover:bg-admin-mint"><x-admin.icon name="history" class="size-4" /> Revision information</button>
-                                                    <p class="border-t border-admin-line px-2 pt-2 pb-1 text-xs text-admin-muted">Full page editing is upcoming.</p>
+                                                    <button type="button" @click="selectedService = slug; $refs.serviceRevision.showModal(); $el.closest('details').open = false" class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-left text-xs font-semibold hover:bg-admin-mint"><x-admin.icon name="history" class="size-4" /> Listing revision information</button>
+                                                    <a :href="cards[slug].historyUrl" class="flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold hover:bg-admin-mint"><x-admin.icon name="history" class="size-4" /> Service revision history</a>
+                                                    @if ($working)
+                                                        <a :href="cards[slug].metadataUrl" class="flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold hover:bg-admin-mint"><x-admin.icon name="pencil" class="size-4" /> Edit listing details</a>
+                                                    @endif
                                                 </div>
                                             </details>
                                         </div>
@@ -156,7 +154,6 @@
                 <x-admin.card title="Quick Actions" class="services-side-card">
                     <div class="grid gap-1.5">
                         <a href="{{ route('admin.services.edit') }}" class="services-quick-action"><x-admin.icon name="pencil" /> <span class="flex-1">Edit Services Overview</span> <x-admin.icon name="arrow" class="size-4" /></a>
-                        <span aria-disabled="true" class="services-quick-action"><x-admin.icon name="layers" /> <span class="flex-1">Add New Service</span> <span class="text-xs font-medium text-admin-muted">Upcoming</span></span>
                         @if ($working)
                             <button type="button" @click="beginOrdering()" class="services-quick-action"><x-admin.icon name="sort" /> <span class="flex-1">Reorder Services</span> <x-admin.icon name="arrow" class="size-4" /></button>
                         @else
@@ -214,13 +211,13 @@
         <dialog x-ref="serviceRevision" @close="document.getElementById('service-actions-' + selectedService)?.focus()" class="admin-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-2xl border border-admin-line bg-white p-5 shadow-lg" aria-labelledby="service-revision-title">
             <div class="mb-3 flex items-center justify-between gap-3">
                 <h2 id="service-revision-title" class="font-serif text-2xl text-admin-deep">Revision Information</h2>
-                <button type="button" aria-label="Close revision information" @click="$refs.serviceRevision.close()" class="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-admin-mint"><x-admin.icon name="close" /></button>
+                <button type="button" aria-label="Close listing revision information" @click="$refs.serviceRevision.close()" class="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-admin-mint"><x-admin.icon name="close" /></button>
             </div>
             <template x-if="selectedService">
                 <div class="grid gap-3 text-sm text-admin-muted">
                     <p class="font-bold text-admin-ink" x-text="cards[selectedService].name"></p>
-                    <p x-show="cards[selectedService].date" x-text="'Last published listing change originated in revision ' + cards[selectedService].revision + ' on ' + cards[selectedService].date + ' by ' + cards[selectedService].actor + '.'"></p>
-                    <p x-show="!cards[selectedService].date && cards[selectedService].revision" x-text="'The listing is published with the approved starting details. No prior listing edits are recorded.'"></p>
+                    <p x-show="cards[selectedService].listingDate" x-text="'Last published listing change originated in revision ' + cards[selectedService].revision + ' on ' + cards[selectedService].listingDate + ' by ' + cards[selectedService].listingActor + '.'"></p>
+                    <p x-show="!cards[selectedService].listingDate && cards[selectedService].revision" x-text="'The listing is published with the approved starting details. No prior listing edits are recorded.'"></p>
                     <p x-show="!cards[selectedService].revision">The public service page is available. The Services overview CMS has yet to be initialized.</p>
                     @if ($working)
                         <p>Listing changes are recorded in Services Overview revisions.</p>

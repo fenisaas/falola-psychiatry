@@ -4,20 +4,16 @@ namespace Tests\Feature;
 
 use App\Models\Administrator;
 use App\Models\CmsPage;
-use App\Notifications\AdministratorPasswordReset;
-use App\Support\AdministratorAccounts;
-use App\Support\AdminResetDelivery;
-use App\Support\AdminRole;
 use App\Support\CmsInitializers;
 use App\Support\CmsRevisions;
 use App\Support\HomepageContent;
-use App\Support\ProvisionProductionOwner;
+use App\Support\InitialOwnerRegistration;
 use App\Support\ReleaseFailure;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class ProductionReleaseTest extends TestCase
@@ -39,7 +35,7 @@ class ProductionReleaseTest extends TestCase
     public function test_registry_initializes_all_missing_modules_and_preserves_existing_history_when_a_module_is_added(): void
     {
         $cms = app(CmsInitializers::class);
-        $this->assertSame(['home', 'about', 'services'], $cms->initializeMissing());
+        $this->assertSame(array_keys(config('cms.initializers')), $cms->initializeMissing());
 
         $owner = Administrator::factory()->owner()->create();
         $page = CmsPage::query()->where('slug', 'home')->firstOrFail();
@@ -60,8 +56,8 @@ class ProductionReleaseTest extends TestCase
         $this->assertSame($draft->id, $page->fresh()->currentDraft->id);
         $this->assertSame('An existing unpublished edit', app(HomepageContent::class)->unpack($draft->fresh())['hero']['heading']);
         $this->assertDatabaseCount('administrators', 1);
-        $this->assertDatabaseCount('cms_pages', 4);
-        $this->assertDatabaseCount('cms_revisions', 5);
+        $this->assertDatabaseCount('cms_pages', count(config('cms.initializers')));
+        $this->assertDatabaseCount('cms_revisions', count(config('cms.initializers')) + 1);
     }
 
     public function test_an_initializer_must_create_a_revision_to_satisfy_release_readiness(): void
@@ -77,97 +73,47 @@ class ProductionReleaseTest extends TestCase
         app(CmsInitializers::class)->initializeMissing();
     }
 
-    public function test_the_first_owner_requires_deployment_activation(): void
+    public function test_malformed_deployment_authorization_fails_without_creating_records(): void
     {
-        config(['production.owner.enabled' => false]);
-
-        $this->expectException(ReleaseFailure::class);
-        $this->expectExceptionMessage('The first Owner needs explicit activation.');
-
-        $this->ensureOwner();
-    }
-
-    public function test_the_owner_uses_a_single_use_reset_link_and_later_releases_preserve_the_account(): void
-    {
-        $this->configureActivation();
-        Notification::fake();
-
-        $this->assertTrue($this->ensureOwner());
-        $owner = Administrator::query()->sole();
-        $this->assertSame(AdminRole::Owner, $owner->role);
-        $this->assertTrue($owner->must_change_password);
-
-        $token = null;
-        Notification::assertSentTo($owner, AdministratorPasswordReset::class, function (AdministratorPasswordReset $notification) use (&$token): bool {
-            $token = $notification->token;
-
-            return true;
-        });
-        $this->assertTrue(Password::broker('administrators')->tokenExists($owner, $token));
-        $this->assertDatabaseMissing('administrator_password_reset_tokens', ['token' => $token]);
-
-        $originalPassword = $owner->getAuthPassword();
-        config(['production.owner.email' => 'different-owner@example.test']);
-
-        $this->assertFalse($this->ensureOwner());
-        $this->assertSame($originalPassword, $owner->fresh()->getAuthPassword());
-        Notification::assertCount(1);
-        $this->assertDatabaseCount('administrators', 1);
-
-        $this->post(route('admin.password.update'), [
-            'email' => $owner->email,
-            'token' => $token,
-            'password' => 'A different strong password 725!',
-            'password_confirmation' => 'A different strong password 725!',
-        ])->assertRedirectToRoute('admin.login');
-
-        $this->assertFalse($owner->fresh()->must_change_password);
-        $this->assertFalse(Password::broker('administrators')->tokenExists($owner, $token));
-    }
-
-    public function test_smtp_failure_can_be_retried_without_leaving_an_owner_or_token_behind(): void
-    {
-        $this->configureActivation();
-        config(['mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 0, 'mail.mailers.smtp.url' => null]);
+        $path = tempnam(sys_get_temp_dir(), 'falola-authorization-');
+        config(['production.initial_owner_authorization' => $path]);
+        File::put($path, '{"email":"invalid","token_hash":"invalid"}');
 
         try {
-            $this->ensureOwner();
-            $this->fail('An unavailable SMTP endpoint should block first-Owner provisioning.');
+            app(InitialOwnerRegistration::class)->initialize();
+            $this->fail('A malformed deployment artifact was accepted.');
         } catch (ReleaseFailure $exception) {
-            $this->assertStringContainsString('SMTP could not accept', $exception->getMessage());
+            $this->assertSame('The initial Owner deployment authorization is invalid.', $exception->getMessage());
+            $this->assertDatabaseEmpty('initial_owner_authorizations');
+            $this->assertDatabaseEmpty('administrators');
+        } finally {
+            File::delete($path);
         }
-
-        $this->assertDatabaseCount('administrators', 0);
-        $this->assertDatabaseCount('administrator_password_reset_tokens', 0);
-        $this->assertDatabaseCount('admin_activities', 0);
     }
 
-    public function test_a_database_with_inactive_administrators_requires_account_recovery(): void
+    public function test_repeated_initialization_cannot_rebind_the_same_token_to_a_different_email(): void
     {
-        Administrator::factory()->owner()->create(['active' => false]);
-        $this->configureActivation();
+        $path = tempnam(sys_get_temp_dir(), 'falola-authorization-');
+        config(['production.initial_owner_authorization' => $path]);
+        $hash = hash('sha256', 'synthetic authorization fixture');
+        File::put($path, json_encode(['email' => 'authorized@example.test', 'token_hash' => $hash]));
+        $registration = app(InitialOwnerRegistration::class);
 
-        $this->expectException(ReleaseFailure::class);
-        $this->expectExceptionMessage('Existing administrator records have no active Owner.');
+        try {
+            $registration->initialize();
+            $before = DB::table('initial_owner_authorizations')->sole();
+            File::put($path, json_encode(['email' => 'different@example.test', 'token_hash' => $hash]));
 
-        $this->ensureOwner();
-    }
-
-    private function ensureOwner(): bool
-    {
-        return app(ProvisionProductionOwner::class)->ensureReady(app(AdministratorAccounts::class), app(AdminResetDelivery::class));
-    }
-
-    private function configureActivation(): void
-    {
-        config([
-            'app.url' => 'https://falola.example.test',
-            'production.owner.enabled' => true,
-            'production.owner.name' => 'Release Owner',
-            'production.owner.email' => 'release-owner@example.test',
-            'admin.password_reset_enabled' => true,
-            'mail.default' => 'smtp',
-            'mail.from.address' => 'sender@example.test',
-        ]);
+            try {
+                $registration->initialize();
+                $this->fail('A previously imported token was rebound to a different email.');
+            } catch (ReleaseFailure $exception) {
+                $this->assertSame('An existing initial Owner authorization cannot be assigned to a different email.', $exception->getMessage());
+                $this->assertEquals($before, DB::table('initial_owner_authorizations')->sole());
+                $this->assertDatabaseEmpty('administrators');
+            }
+        } finally {
+            File::delete($path);
+        }
     }
 }

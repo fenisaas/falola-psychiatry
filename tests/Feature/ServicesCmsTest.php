@@ -29,8 +29,8 @@ class ServicesCmsTest extends TestCase
         $this->login(Administrator::factory()->create());
         $this->get(route('admin.services.index'))->assertOk()
             ->assertSee('Public · CMS setup needed')
-            ->assertViewHas('completion', 25)
-            ->assertViewHas('publishedCount', 10);
+            ->assertViewHas('completion', 0)
+            ->assertViewHas('publishedCount', 0);
         $this->get(route('admin.services.edit'))->assertOk()->assertSee('php artisan cms:initialize-services');
         $before = $this->get(route('services.index'))->assertOk()->getContent();
         $homeBefore = $this->get(route('home'))->assertOk()->getContent();
@@ -53,7 +53,7 @@ class ServicesCmsTest extends TestCase
         }
 
         $this->get(route('admin.services.index'))->assertOk()
-            ->assertViewHas('completion', 100)
+            ->assertViewHas('completion', 75)
             ->assertViewHas('managementState', fn (array $state): bool => collect($state['cards'])->every(fn (array $card): bool => $card['date'] === null && $card['actor'] === null));
     }
 

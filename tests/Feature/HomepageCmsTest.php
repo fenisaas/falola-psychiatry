@@ -252,13 +252,16 @@ class HomepageCmsTest extends TestCase
         $this->assertDatabaseHas('admin_activities', ['action' => 'Restored revision 1 as a draft', 'publication_status' => 'draft']);
     }
 
-    public function test_shared_office_and_insurance_data_still_come_from_the_central_configuration(): void
+    public function test_shared_office_details_come_from_contact_cms_and_insurance_from_central_configuration(): void
     {
         $initial = $this->initialize();
-        config([
-            'practice.address.line_1' => 'Centralized test address',
-            'practice.insurance_providers' => ['Example shared provider'],
-        ]);
+        config(['practice.insurance_providers' => ['Example shared provider']]);
+        $this->artisan('cms:initialize-contact-information')->assertSuccessful();
+        $contact = CmsPage::query()->where('slug', 'contact-information')->sole()->publishedRevision;
+        $sections = $contact->sections;
+        $sections[1]['fields']['street'] = 'Centralized test address';
+        $sections[3]['fields']['confirmed_address'] = 'Centralized test address Suite 114-A, Trussville, AL 35235';
+        $contact->forceFill(['sections' => $sections])->save();
 
         $this->assertArrayNotHasKey('providers', $this->content($initial)['insurance']);
         $this->assertArrayNotHasKey('address', $this->content($initial)['office']);

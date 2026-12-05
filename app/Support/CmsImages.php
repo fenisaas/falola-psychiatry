@@ -18,7 +18,7 @@ use Throwable;
 final class CmsImages
 {
     /** @param array<string, string> $alternativeText */
-    public function registerBundledImages(array $alternativeText): void
+    public function registerBundledImages(array $alternativeText = []): void
     {
         $records = [];
         $timestamp = now();
@@ -49,12 +49,22 @@ final class CmsImages
             ];
         }
 
-        foreach (array_chunk($records, 50) as $batch) {
+        $indexed = array_column($records, null, 'path');
+        $registered = CmsMedia::query()->where('disk', 'bundled')->whereIn('path', array_keys($indexed))->pluck('path')->flip()->all();
+        foreach (array_chunk(array_diff_key($indexed, $registered), 50) as $batch) {
             CmsMedia::query()->insertOrIgnore($batch);
+        }
+
+        $incomplete = CmsMedia::query()->where('disk', 'bundled')
+            ->where(fn ($query) => $query->whereNull('original_name')->orWhereNull('width')->orWhereNull('height')->orWhereNull('byte_size'));
+        foreach ($incomplete->lazyById() as $image) {
+            foreach (array_intersect_key($indexed[$image->path] ?? [], array_flip(['original_name', 'width', 'height', 'byte_size'])) as $attribute => $value) {
+                CmsMedia::query()->whereKey($image->id)->whereNull($attribute)->update([$attribute => $value]);
+            }
         }
     }
 
-    public function upload(UploadedFile $file, ?string $alt, Administrator $actor, string $pageTitle = 'Homepage'): CmsMedia
+    public function upload(UploadedFile $file, ?string $alt, Administrator $actor, string $pageTitle = 'Homepage', ?int $replacementFor = null): CmsMedia
     {
         abort_unless(extension_loaded('gd'), 503, 'Image uploads require the GD extension.');
 
@@ -82,7 +92,7 @@ final class CmsImages
                 throw new RuntimeException('The CMS image could not be stored.');
             }
 
-            return DB::transaction(function () use ($path, $mime, $alt, $actor, $file, $info, $size, $pageTitle): CmsMedia {
+            return DB::transaction(function () use ($path, $mime, $alt, $actor, $file, $info, $size, $pageTitle, $replacementFor): CmsMedia {
                 $media = CmsMedia::query()->create([
                     'disk' => config('cms.media_disk'),
                     'path' => $path,
@@ -95,6 +105,9 @@ final class CmsImages
                     'byte_size' => $size,
                 ]);
                 AdminActivity::record('Uploaded '.Str::lower($pageTitle).' image', $pageTitle.' media', $actor, isContent: true);
+                if ($replacementFor !== null) {
+                    AdminActivity::record('Uploaded replacement as a new asset', 'Media asset #'.$replacementFor.' → #'.$media->id, $actor, isContent: true);
+                }
 
                 return $media;
             });

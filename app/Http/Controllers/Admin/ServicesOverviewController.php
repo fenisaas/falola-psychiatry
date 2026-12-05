@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\IndividualServiceContent;
 use App\Support\ServicesConfiguration;
 use App\Support\ServicesContent;
 
@@ -20,6 +21,9 @@ class ServicesOverviewController extends CmsEditorController
 
     protected function fields(): array
     {
-        return ['serviceNames' => ServicesContent::names()];
+        return ['serviceNames' => array_replace(ServicesContent::names(), array_map(
+            fn (array $listing): string => $listing['name'],
+            IndividualServiceContent::publishedListingDetails(),
+        ))];
     }
 }

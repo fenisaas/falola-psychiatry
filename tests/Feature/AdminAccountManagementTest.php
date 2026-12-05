@@ -78,7 +78,13 @@ class AdminAccountManagementTest extends TestCase
 
         $this->assertTrue(Gate::forUser($editor)->allows('manage-website-content'));
         $this->assertFalse(Gate::forUser($editor)->allows('manage-sensitive-settings'));
-        $this->get(route('admin.dashboard'))->assertOk()->assertDontSee('Admin Users')->assertDontSee('Appointment Integration');
+        $this->get(route('admin.dashboard'))->assertOk()->assertDontSee('Admin Users')
+            ->assertSee('href="'.route('admin.appointment-integration.edit').'"', false)
+            ->assertSee('href="'.route('admin.contact-information.edit').'"', false)
+            ->assertSee('href="'.route('admin.website-settings.edit').'"', false);
+        $this->postJson(route('admin.appointment-integration.publish'), [])->assertForbidden();
+        $this->postJson(route('admin.contact-information.publish'), [])->assertForbidden();
+        $this->postJson(route('admin.website-settings.publish'), [])->assertForbidden();
         $this->get(route('admin.preview'))->assertOk();
         $this->get(route('admin.administrators.index'))->assertForbidden();
         $this->post(route('admin.administrators.store'), [])->assertForbidden();

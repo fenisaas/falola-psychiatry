@@ -1,6 +1,8 @@
 @props(['administrator'])
 
 @php
+    $practicePages = ['telepsychiatry' => 'Telepsychiatry', 'patient-information' => 'Patient Information', 'office-fees-policies' => 'Office Fees & Policies'];
+    $practicePage = $practicePages[explode('.', request()->route()?->getName() ?? '')[1] ?? ''] ?? null;
     $aboutEditor = request()->routeIs('admin.about.*');
     $servicesEditor = request()->routeIs('admin.services.edit', 'admin.services.history');
 @endphp
@@ -13,37 +15,42 @@
         <button type="button" class="hidden size-10 place-items-center rounded-lg text-admin-forest hover:bg-admin-mint lg:grid" aria-label="Toggle sidebar" aria-controls="admin-sidebar" :aria-expanded="(!collapsed).toString()" @click="toggleSidebar()">
             <x-admin.icon name="panel" />
         </button>
-        @if ($servicesEditor)
+        @if (request()->routeIs('admin.appointment-integration.*'))
+            <span class="min-w-0 truncate text-xs font-semibold text-admin-deep sm:text-sm">Appointment Integration</span>
+        @elseif (request()->routeIs('admin.contact-information.*'))
+            <span class="min-w-0 truncate text-xs font-semibold text-admin-deep sm:text-sm">Contact &amp; Office Information</span>
+        @elseif (request()->routeIs('admin.website-settings.*'))
+            <span class="min-w-0 truncate text-xs font-semibold text-admin-deep sm:text-sm">Website Settings</span>
+        @elseif (request()->routeIs('admin.media.*'))
+            <span class="min-w-0 truncate text-xs font-semibold text-admin-deep sm:text-sm">Media Library</span>
+        @elseif (request()->routeIs('admin.insurance.*'))
+            <span class="min-w-0 truncate text-xs font-semibold text-admin-deep sm:text-sm">Accepted Insurance Management</span>
+        @elseif (request()->routeIs('admin.service.*'))
+            <nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-2 text-xs font-bold text-admin-deep sm:text-sm">
+                <a href="{{ route('admin.services.index') }}" class="shrink-0 text-admin-forest hover:underline">
+                    <span class="sm:hidden">Services</span><span class="hidden sm:inline">Services Management</span>
+                </a>
+                <x-admin.icon name="chevron-right" class="hidden size-3.5 shrink-0 md:block" />
+                <a href="{{ route('admin.services.individual') }}" class="hidden shrink-0 hover:underline md:block">Individual Services</a>
+                <x-admin.icon name="chevron-right" class="hidden size-3.5 shrink-0 xl:block" />
+                <span aria-current="page" class="hidden shrink-0 font-serif text-base xl:block">Edit Service</span>
+            </nav>
+        @elseif ($servicesEditor)
             <a href="{{ route('admin.services.index') }}" aria-label="Back to Services Management" class="grid size-8 shrink-0 place-items-center gap-1.5 rounded-sm text-xs font-bold whitespace-nowrap text-admin-forest hover:underline sm:flex sm:size-auto">
                 <x-admin.icon name="arrow" class="size-3.5 rotate-180" /> <span class="hidden sm:inline">Back to Services</span>
             </a>
             <span class="truncate text-xs font-bold text-admin-ink sm:ml-2 sm:border-l sm:border-admin-line sm:pl-3">Services Overview</span>
-        @elseif (request()->routeIs('admin.homepage.*', 'admin.about.*'))
-            <a href="{{ route('admin.dashboard') }}" aria-label="Back to Dashboard" class="items-center gap-1.5 rounded-sm text-xs font-bold whitespace-nowrap text-admin-forest hover:underline sm:flex {{ $aboutEditor ? 'grid size-8 shrink-0 place-items-center sm:size-auto' : 'hidden' }}">
+        @elseif ($practicePage || request()->routeIs('admin.homepage.*', 'admin.about.*'))
+            <a href="{{ route('admin.dashboard') }}" aria-label="Back to Dashboard" class="items-center gap-1.5 rounded-sm text-xs font-bold whitespace-nowrap text-admin-forest hover:underline sm:flex {{ ($aboutEditor || $practicePage) ? 'grid size-8 shrink-0 place-items-center sm:size-auto' : 'hidden' }}">
                 <x-admin.icon name="arrow" class="size-3.5 rotate-180" /> <span class="hidden sm:inline">Back to Dashboard</span>
             </a>
-            <span class="truncate text-xs font-bold text-admin-ink sm:ml-2 sm:border-l sm:border-admin-line sm:pl-3">{{ $aboutEditor ? 'About the Practice' : 'Homepage' }}</span>
+            <span class="truncate text-xs font-bold text-admin-ink sm:ml-2 sm:border-l sm:border-admin-line sm:pl-3">{{ $practicePage ?? ($aboutEditor ? 'About the Practice' : 'Homepage') }}</span>
         @else
             <span class="truncate text-xs font-bold tracking-wide text-admin-deep sm:text-sm lg:hidden">Website Administration</span>
         @endif
     </div>
 
     <div class="flex shrink-0 items-center gap-1 sm:gap-3 lg:gap-5">
-        <x-admin.dropdown label="Website content search">
-            <x-slot:trigger class="justify-center px-2 text-admin-muted hover:bg-admin-mint min-[880px]:min-w-62 min-[880px]:justify-start min-[880px]:border min-[880px]:border-admin-line min-[880px]:bg-stone-50/50 min-[880px]:px-3 lg:min-w-72">
-                <x-admin.icon name="search" class="size-[1.15rem]" />
-                <span class="hidden text-sm min-[880px]:inline">Search website content…</span>
-            </x-slot:trigger>
-            <p class="px-2 py-2 leading-5 text-admin-muted">Content search will be available when the editing modules launch.</p>
-        </x-admin.dropdown>
-
-        <x-admin.dropdown label="Notifications">
-            <x-slot:trigger class="justify-center px-2 text-admin-forest hover:bg-admin-mint">
-                <x-admin.icon name="bell" />
-            </x-slot:trigger>
-            <p class="px-2 py-2 leading-5 text-admin-muted">Dashboard notifications are upcoming.</p>
-        </x-admin.dropdown>
-
         <x-admin.dropdown label="Administrator account" class="sm:border-l sm:border-admin-line sm:pl-3 lg:pl-5">
             <x-slot:trigger class="gap-2 px-1 sm:gap-3">
                 <span class="grid size-9 shrink-0 place-items-center rounded-full bg-admin-forest text-xs font-bold text-white sm:size-10 sm:text-sm">{{ $administrator->initials() }}</span>

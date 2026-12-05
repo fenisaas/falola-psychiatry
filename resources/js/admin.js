@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
-import { aboutEditor, cmsMediaPicker, homepageEditor, servicesEditor } from './cms-editor';
+import { aboutEditor, appointmentIntegrationEditor, cmsMediaPicker, contactInformationEditor, homepageEditor, insuranceEditor, practicePageEditor, serviceEditor, servicesEditor, testimonialsEditor, websiteSettingsEditor } from './cms-editor';
+import { mediaLibrary } from './media-library';
 
 Alpine.data('adminShell', () => ({
     collapsed: localStorage.getItem('falola.admin.sidebar') === 'collapsed',
@@ -52,6 +53,14 @@ Alpine.data('adminPreview', () => ({
 Alpine.data('homepageEditor', homepageEditor);
 Alpine.data('aboutEditor', aboutEditor);
 Alpine.data('servicesEditor', servicesEditor);
+Alpine.data('serviceEditor', serviceEditor);
+Alpine.data('practicePageEditor', practicePageEditor);
+Alpine.data('testimonialsEditor', testimonialsEditor);
+Alpine.data('insuranceEditor', insuranceEditor);
 Alpine.data('cmsMediaPicker', cmsMediaPicker);
+Alpine.data('mediaLibrary', mediaLibrary);
+Alpine.data('websiteSettingsEditor', websiteSettingsEditor);
+Alpine.data('appointmentIntegrationEditor', appointmentIntegrationEditor);
+Alpine.data('contactInformationEditor', contactInformationEditor);
 
 Alpine.start();

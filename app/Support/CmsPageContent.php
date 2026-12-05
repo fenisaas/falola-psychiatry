@@ -30,14 +30,31 @@ abstract class CmsPageContent
     /** @return array<string, array<string, mixed>> */
     abstract public function approved(): array;
 
+    public function slug(): string
+    {
+        return static::SLUG;
+    }
+
+    public function title(): string
+    {
+        return static::TITLE;
+    }
+
+    /** @return array<string, list<string>> */
+    public function sections(): array
+    {
+        return static::SECTIONS;
+    }
+
     public function published(): ?CmsRevision
     {
-        if (! Schema::hasTable('cms_pages')) {
+        if (! app()->isProduction() && ! Schema::hasTable('cms_pages')) {
             return null;
         }
 
-        return CmsPage::query()->where('slug', static::SLUG)
-            ->with('publishedRevision.media')->first()?->publishedRevision;
+        return CmsRevision::query()->where('status', 'published')
+            ->whereIn('cms_page_id', CmsPage::query()->where('slug', $this->slug())->select('id'))
+            ->with('media')->first();
     }
 
     /** @param array<string, array<string, mixed>>|null $workingCopy */
@@ -52,18 +69,18 @@ abstract class CmsPageContent
             ? asset($image['bundled_path'])
             : $media->get($image['media_id'])->url($preview);
 
-        return view(static::SLUG, [
-            ...$this->publicViewData(),
+        return view($this->slug(), [
+            ...$this->publicViewData($content, $preview),
             'content' => $content,
             'imageUrl' => $imageUrl,
             'adminPreview' => $preview,
             'cmsEditorPreview' => $editor,
-            'previewPageTitle' => static::TITLE,
+            'previewPageTitle' => $this->title(),
         ]);
     }
 
     /** @return array<string, mixed> */
-    protected function publicViewData(): array
+    protected function publicViewData(array $content, bool $preview): array
     {
         return [];
     }
@@ -79,7 +96,7 @@ abstract class CmsPageContent
     {
         $sections = [];
 
-        foreach (array_keys(static::SECTIONS) as $key) {
+        foreach (array_keys($this->sections()) as $key) {
             $sections[] = ['key' => $key, 'fields' => $content[$key], 'media_ids' => $this->mediaIds([$content[$key]])];
         }
 

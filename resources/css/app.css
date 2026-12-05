@@ -69,7 +69,7 @@
     }
 
     .brand-lockup-image {
-        @apply h-24 w-auto object-contain;
+        @apply h-24 w-auto max-w-52 object-contain;
     }
 
     .brand-lockup-header .brand-lockup-image {

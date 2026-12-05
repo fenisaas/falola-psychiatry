@@ -23,24 +23,29 @@ final class AdministratorAccounts
     {
         return DB::transaction(function () use ($callback): mixed {
             DB::table('administrator_account_lock')->where('id', 1)->update(['id' => 1]);
+            abort_unless(DB::table('administrator_account_lock')->where('id', 1)->exists(), 503);
 
             return $callback();
         }, attempts: 3);
     }
 
-    public function createInitialOwner(string $name, string $email, #[\SensitiveParameter] string $password, bool $mustChangePassword = false): Administrator
+    public function initialOwnerEstablished(): bool
     {
-        return $this->synchronized(function () use ($name, $email, $password, $mustChangePassword): Administrator {
-            if (Administrator::query()->where('role', AdminRole::Owner->value)->exists()) {
-                throw ValidationException::withMessages(['email' => 'An owner account already exists.']);
+        $state = DB::table('administrator_account_lock')->where('id', 1)->first(['initial_owner_established_at']);
+
+        return $state === null || $state->initial_owner_established_at !== null || Administrator::query()->exists();
+    }
+
+    public function createInitialOwner(string $name, string $email, #[\SensitiveParameter] string $password, bool $viaBrowser = false): Administrator
+    {
+        return $this->synchronized(function () use ($name, $email, $password, $viaBrowser): Administrator {
+            if ($this->initialOwnerEstablished()) {
+                throw ValidationException::withMessages(['email' => 'Initial administrator setup is closed.']);
             }
 
-            if (Administrator::query()->where('email', $email)->exists()) {
-                throw ValidationException::withMessages(['email' => 'That email address is already assigned to an administrator.']);
-            }
-
-            $owner = $this->create($name, $email, $password, AdminRole::Owner, $mustChangePassword);
-            AdminActivity::record('Created initial owner', 'Admin Users');
+            $owner = $this->create($name, $email, $password, AdminRole::Owner);
+            DB::table('administrator_account_lock')->where('id', 1)->update(['initial_owner_established_at' => now()]);
+            AdminActivity::record('Created initial owner', 'Admin Users', $viaBrowser ? $owner : null);
 
             return $owner;
         });

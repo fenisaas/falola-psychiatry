@@ -194,6 +194,20 @@ final class PracticePolicyCatalog
         ],
     ];
 
+    /** @param array{href: string, label: string}|null $phone */
+    public static function withPublishedTelephone(string $paragraph, ?array $phone): string
+    {
+        $legacy = 'call or text (659)346 6314 for urgent needs';
+
+        if ($phone === null) {
+            return str_replace($legacy, 'contact the office for urgent needs when telephone information is available', $paragraph);
+        }
+
+        return $phone['label'] === config('practice.phone.label') && $phone['href'] === config('practice.phone.href')
+            ? $paragraph
+            : str_replace($legacy, 'call or text '.$phone['label'].' for urgent needs', $paragraph);
+    }
+
     /** @return list<PracticePolicy> */
     public static function all(): array
     {

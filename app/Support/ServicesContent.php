@@ -17,7 +17,6 @@ final class ServicesContent extends CmsPageContent
 
     private const CARDS = [
         'adhd' => [
-            'name' => 'ADHD',
             'slug' => 'adhd',
             'description' => 'Support for patterns of inattention, hyperactivity, and impulsivity that can affect daily life.',
             'image' => 'service-adhd.jpg',
@@ -25,7 +24,6 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
         'anxiety' => [
-            'name' => 'Anxiety',
             'slug' => 'anxiety',
             'description' => 'Care for persistent worry, fear, or dread that can interfere with everyday activities.',
             'image' => 'service-anxiety.jpg',
@@ -33,7 +31,6 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
         'depression' => [
-            'name' => 'Depression',
             'slug' => 'depression',
             'description' => 'Care for symptoms that can affect mood, thinking, sleep, work, and other daily activities.',
             'image' => 'service-depression.jpg',
@@ -41,7 +38,6 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
         'bipolar-disorders' => [
-            'name' => 'Bipolar Disorders',
             'slug' => 'bipolar-disorders',
             'description' => 'Care related to significant changes in mood, energy, activity levels, and concentration.',
             'image' => 'service-bipolar.jpg',
@@ -49,7 +45,6 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
         'trauma' => [
-            'name' => 'Trauma',
             'slug' => 'trauma',
             'description' => 'Support for lasting emotional or functional effects of harmful or threatening experiences.',
             'image' => 'service-trauma.jpg',
@@ -57,7 +52,6 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
         'ocd' => [
-            'name' => 'OCD',
             'slug' => 'ocd',
             'description' => 'Care for recurring, unwanted thoughts and repetitive behaviors that may cause distress.',
             'image' => 'service-ocd.jpg',
@@ -65,7 +59,6 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
         'addiction' => [
-            'name' => 'Addiction',
             'slug' => 'addiction',
             'description' => 'Support for substance-use concerns that may continue despite harmful consequences.',
             'image' => 'service-addiction.jpg',
@@ -73,7 +66,6 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
         'schizophrenia' => [
-            'name' => 'Schizophrenia',
             'slug' => 'schizophrenia',
             'description' => 'Care related to a serious mental illness that can affect thinking, feeling, and behavior.',
             'image' => 'service-schizophrenia.jpg',
@@ -81,7 +73,6 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
         'brief-psychotherapies' => [
-            'name' => 'Brief Psychotherapies',
             'slug' => 'brief-psychotherapies',
             'description' => 'Time-limited, focused psychotherapy intended to address defined concerns and goals.',
             'image' => 'service-brief-psychotherapies.jpg',
@@ -89,7 +80,6 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
         'academic-coaching' => [
-            'name' => 'Academic Coaching',
             'slug' => 'academic-coaching',
             'description' => 'Support focused on study strategies, time management, organization, and academic goals.',
             'image' => 'service-academic-coaching.jpg',
@@ -97,6 +87,11 @@ final class ServicesContent extends CmsPageContent
             'position' => 'object-center',
         ],
     ];
+
+    protected function publicViewData(array $content, bool $preview): array
+    {
+        return ['services' => self::cards($content['listing'], $preview)];
+    }
 
     public function approved(): array
     {
@@ -147,25 +142,21 @@ final class ServicesContent extends CmsPageContent
     /** @return array<string, string> */
     public static function names(): array
     {
-        return array_column(self::CARDS, 'name', 'slug');
+        return array_map(fn (string $slug): string => ServicePageCatalog::find($slug)['name'], array_combine(self::slugs(), self::slugs()));
     }
 
-    /** @return list<string> */
-    public function publishedOrder(): array
+    /** @return list<array{name: string, slug: string, description: ?string, image: string, alt: ?string, position: string, imageUrl?: string}> */
+    public static function cards(array $listing, bool $preview = false): array
     {
-        $published = $this->published();
+        $details = IndividualServiceContent::publishedListingDetails($preview);
 
-        return $published ? $this->unpack($published)['listing']['order'] : self::slugs();
-    }
-
-    /** @return list<array{name: string, slug: string, description: ?string, image: string, alt: ?string, position: string}> */
-    public static function cards(array $listing): array
-    {
-        return array_map(function (string $slug) use ($listing): array {
+        return array_map(function (string $slug) use ($listing, $details): array {
             return [
                 ...self::CARDS[$slug],
+                'name' => ServicePageCatalog::find($slug)['name'],
                 'description' => $listing['metadata'][$slug]['summary'],
                 'alt' => $listing['metadata'][$slug]['alt'],
+                ...($details[$slug] ?? []),
             ];
         }, $listing['order']);
     }

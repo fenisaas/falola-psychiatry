@@ -1,10 +1,13 @@
-@props(['name'])
+@props(['name', 'badge' => null, 'image' => null, 'alt' => null])
 
 <div
     aria-label="{{ $name }}"
     {{ $attributes->class(['flex h-14 items-center justify-center rounded-lg border border-brand-sand bg-white px-3 py-2 text-center shadow-[0_4px_12px_rgba(31,50,42,0.08)] sm:h-16 sm:px-4 sm:py-3']) }}
 >
-    @switch($name)
+    @if ($image)
+        <img class="h-full w-full object-contain" src="{{ $image }}" alt="{{ $alt ?: $name }}">
+    @else
+    @switch($badge)
         @case('Medicare')
             <span class="text-xl font-bold italic tracking-tight text-[#112dd7]">Medicare</span>
             @break
@@ -42,5 +45,8 @@
         @case('Viva')
             <span class="text-3xl font-bold italic tracking-tight text-[#009bd8]">Viva</span>
             @break
+        @default
+            <span class="text-sm font-semibold leading-tight text-brand-green wrap-anywhere">{{ $name }}</span>
     @endswitch
+    @endif
 </div>

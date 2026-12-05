@@ -14,7 +14,7 @@ class CmsImageController extends Controller
         $visible = $media->revisions()->where('status', 'published')->get()->contains(
             fn (CmsRevision $revision): bool => collect($revision->sections)->contains(
                 fn (array $section): bool => ($section['fields']['visible'] ?? true)
-                    && in_array($media->id, $section['media_ids'] ?? [], true),
+                    && in_array($media->id, $section['fields']['public_media_ids'] ?? $section['media_ids'] ?? [], true),
             ),
         );
 

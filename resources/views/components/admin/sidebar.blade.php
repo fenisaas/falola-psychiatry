@@ -4,20 +4,18 @@
     $content = [
         ['home', 'Homepage', [], 'admin.homepage.edit'],
         ['person', 'About the Practice', [], 'admin.about.edit'],
-        ['layers', 'Services', ['admin.services.edit' => 'Services Overview', 'admin.services.index' => 'All Services']],
-        ['video', 'Telepsychiatry'],
-        ['file', 'Patient Information'],
-        ['clipboard', 'Office Fees & Policies'],
-        ['quote', 'Testimonials'],
-        ['star', 'Google Reviews'],
-        ['shield', 'Accepted Insurance'],
-        ['image', 'Media Library'],
+        ['layers', 'Services', ['admin.services.edit' => 'Services Overview', 'admin.services.index' => 'All Services', 'admin.services.individual' => 'Individual Services']],
+        ['video', 'Telepsychiatry', [], 'admin.telepsychiatry.edit'],
+        ['file', 'Patient Information', [], 'admin.patient-information.edit'],
+        ['clipboard', 'Office Fees & Policies', [], 'admin.office-fees-policies.edit'],
+        ['quote', 'Testimonials', [], 'admin.testimonials.index'],
+        ['shield', 'Accepted Insurance', [], 'admin.insurance.index'],
+        ['image', 'Media Library', [], 'admin.media.index'],
     ];
     $configuration = [
-        ['settings', 'Website Settings', ['Brand and appearance', 'Security settings']],
-        ['calendar', 'Appointment Integration'],
-        ['pin', 'Contact & Office Information'],
-        ['search', 'SEO Management'],
+        ['settings', 'Website Settings', [], 'admin.website-settings.edit'],
+        ['calendar', 'Appointment Integration', [], 'admin.appointment-integration.edit'],
+        ['pin', 'Contact & Office Information', [], 'admin.contact-information.edit'],
     ];
 @endphp
 
@@ -42,9 +40,7 @@
 
         <x-admin.sidebar-group label="Website Content" :items="$content" />
 
-        @can('manage-sensitive-settings')
-            <x-admin.sidebar-group label="Configuration" :items="$configuration" />
-        @endcan
+        <x-admin.sidebar-group label="Configuration" :items="$configuration" />
 
         @can('manage-administrators')
             <div class="border-t border-white/30 pt-3">

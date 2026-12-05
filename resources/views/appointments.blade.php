@@ -1,11 +1,15 @@
-@extends('layouts.app')
+@extends(($integrationPreview ?? false) ? 'admin.preview-layout' : 'layouts.app')
 
 @section('title', 'Schedule an Appointment | Falola Psychiatry Practice')
 @section('meta_description', 'Request an appointment through the established Tebra scheduling system or contact Falola Psychiatry Practice by phone.')
 @section('canonical', route('appointments'))
 
 @section('content')
-    <section class="border-b border-brand-sand/70 bg-brand-ivory px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
+    @php
+        $contactDetails ??= request()->attributes->get('publishedContactDetails');
+        $contactPhone = $contactDetails === null && ($integrationPreview ?? false) ? config('practice.phone') : ($contactDetails['phone'] ?? null);
+    @endphp
+    <section class="border-b border-brand-sand/70 bg-brand-ivory px-5 py-16 sm:px-8 lg:px-10 lg:py-24" data-integration-page>
         <div class="mx-auto max-w-7xl">
             <div class="max-w-3xl">
                 <h1 class="text-balance font-serif text-5xl font-normal leading-[0.98] tracking-[-0.035em] text-brand-green sm:text-6xl lg:text-[4.5rem]">
@@ -29,8 +33,12 @@
                 </p>
 
                 @if ($schedulerUrl !== null)
-                    <div class="mt-8 rounded-3xl border border-brand-sand/80 bg-brand-ivory p-6 shadow-[0_12px_34px_rgba(31,50,42,0.07)] sm:p-8">
-                        @if ($iframeEnabled)
+                    <div class="mt-8 rounded-3xl border border-brand-sand/80 bg-brand-ivory p-6 shadow-[0_12px_34px_rgba(31,50,42,0.07)] sm:p-8" data-integration-scheduler>
+                        @if ($iframeEnabled && ($integrationPreview ?? false))
+                            <h3 class="font-serif text-3xl font-normal text-brand-green">Online Scheduler</h3>
+                            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-700">The scheduler loads automatically on the live Appointments page. This private preview shows the placement.</p>
+                            <div class="mt-6 grid min-h-48 place-items-center rounded-2xl border border-brand-sand bg-white p-6 text-sm text-slate-700">Tebra scheduler preview</div>
+                        @elseif ($iframeEnabled)
                             <div
                                 x-data="tebraScheduler({ schedulerUrl: {{ Js::from($schedulerUrl) }}, timeoutMs: {{ $schedulerTimeoutMs }} })"
                             >
@@ -59,7 +67,7 @@
                                     x-show="schedulerDelayed"
                                     x-cloak
                                 >
-                                    The scheduler is taking longer than expected. It may still load below. You can also use the external scheduling link or call the office.
+                                    The scheduler is taking longer than expected. It may still load below. You can also use the external scheduling link{{ $contactPhone ? ' or call the office' : '' }}.
                                 </div>
 
                                 <div class="mt-6 overflow-hidden rounded-2xl border border-brand-sand bg-white shadow-inner" :aria-busy="schedulerLoading.toString()">
@@ -80,24 +88,28 @@
                         @endif
 
                         <div class="mt-6 flex flex-col gap-3 border-t border-brand-sand pt-6 sm:flex-row">
-                            <x-site.button-link :href="$schedulerUrl" icon="calendar" external>
+                            <x-site.button-link :href="$fallbackUrl ?? $schedulerUrl" icon="calendar" external>
                                 Open Scheduler in a New Window
                             </x-site.button-link>
-                            <x-site.button-link href="tel:+16593466314" variant="outline" icon="phone">
-                                Call (659) 346-6314
-                            </x-site.button-link>
+                            @if ($contactPhone)
+                                <x-site.button-link :href="$contactPhone['href']" variant="outline" icon="phone">
+                                    Call {{ $contactPhone['label'] }}
+                                </x-site.button-link>
+                            @endif
                         </div>
                     </div>
                 @else
                     <div class="mt-8 rounded-3xl border border-amber-300 bg-amber-50 px-7 py-8 text-amber-950 sm:px-9">
                         <h3 class="font-serif text-3xl font-normal text-brand-green">Online Scheduling Is Temporarily Unavailable</h3>
                         <p class="mt-3 max-w-2xl text-base leading-7">
-                            The scheduling destination is missing or could not be verified. Please contact the office for appointment assistance.
+                            Online scheduling is temporarily unavailable. {{ $contactPhone ? 'Please call the office for appointment assistance.' : 'Please try again shortly.' }}
                         </p>
                         <div class="mt-6">
-                            <x-site.button-link href="tel:+16593466314" icon="phone">
-                                Call (659) 346-6314
-                            </x-site.button-link>
+                            @if ($contactPhone)
+                                <x-site.button-link :href="$contactPhone['href']" icon="phone">
+                                    Call {{ $contactPhone['label'] }}
+                                </x-site.button-link>
+                            @endif
                         </div>
                     </div>
                 @endif

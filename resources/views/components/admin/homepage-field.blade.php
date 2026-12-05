@@ -2,7 +2,7 @@
 
 @php
     $path = 'content.'.$section.'.'.$field;
-    $model = 'form.'.$section.'.'.$field;
+    $model = 'form'.implode('', array_map(fn (string $key): string => '['.json_encode($key, JSON_THROW_ON_ERROR).']', explode('.', $section.'.'.$field)));
     $id = 'homepage-field-'.$section.'-'.str_replace('.', '-', $field);
     $control = $attributes->class(['homepage-control'])->merge(['id' => $id]);
 @endphp
@@ -34,7 +34,7 @@
         @elseif ($kind === 'number')
             <input type="number" x-model.number="{{ $model }}" :aria-invalid="Boolean(errors['{{ $path }}'])" aria-describedby="{{ $id }}-hint {{ $id }}-error" {{ $control }}>
         @else
-            <input type="text" x-model="{{ $model }}" :aria-invalid="Boolean(errors['{{ $path }}'])" aria-describedby="{{ $id }}-hint {{ $id }}-error" {{ $control }}>
+            <input type="{{ $kind === 'time' ? 'time' : 'text' }}" x-model="{{ $model }}" :aria-invalid="Boolean(errors['{{ $path }}'])" aria-describedby="{{ $id }}-hint {{ $id }}-error" {{ $control }}>
         @endif
     @endif
 

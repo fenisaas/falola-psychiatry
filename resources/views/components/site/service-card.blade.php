@@ -3,6 +3,7 @@
     'slug',
     'image',
     'alt',
+    'imageUrl' => null,
 ])
 
 <a
@@ -11,7 +12,7 @@
 >
     <img
         class="aspect-[5/2] w-full object-cover object-center transition duration-300 group-hover:scale-[1.025]"
-        src="{{ asset('images/home/'.$image) }}"
+        src="{{ $imageUrl ?? asset('images/home/'.$image) }}"
         alt="{{ $alt }}"
         width="720"
         height="440"

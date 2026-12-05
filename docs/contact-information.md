@@ -1,0 +1,48 @@
+# Contact & Office Information
+
+## Approved website inventory
+
+| Information | Approved value | Existing source |
+| --- | --- | --- |
+| Primary telephone | (659) 346-6314, linked as `tel:+16593466314` | Practice configuration and duplicate Contact page markup |
+| General inquiry email | contact@falolapsychiatry.com | Contact page and shared footer |
+| Fax | (949) 703-8754 | Shared footer |
+| Office | 3516 Vann Road Suite 114-A, Trussville, AL 35235 | Practice configuration, rendered by Contact, Homepage and the footer |
+| Arrival guidance | In-person appointments are scheduled in advance. | Contact page |
+| Office hours | Visitors are asked to confirm current hours and availability with the office. No weekly schedule is published. | Contact page |
+| Map and directions | Google Maps, using the full approved address | Two URLs in practice configuration, used on Contact and Homepage |
+| Office photo | Bundled office entrance photo or an approved replacement in the Homepage revision | Homepage Office Location section and its Media Library references |
+
+The Contact hero and appointment banner are page-specific illustrations. The Homepage editor keeps the office image, crop, contextual alternative text, heading, copy and directions button label. Its administrative address display reads the published contact revision. Historical Homepage revisions continue to resolve their own image references. The location name also appears in historical page copy and contextual alt text. Those details need editorial review if the practice moves. The repository has one approved street address and one primary public phone. The Phase 4A illustrative mockup's Montgomery contact examples are absent from the website. The approved fax stays as published, including its area code.
+
+The legacy audit records a different telephone from a third-party listing, a second address on Glen Cross Drive, and a physician email. It also flags a third-party ZIP of 35173 for Vann Road, while the approved website uses 35235. Keep the approved single-office presentation and ask the practice to confirm the ZIP and which legacy details, if any, are current. The legacy materials publish no verified weekly office hours or parking and accessibility guidance. [Legacy website audit](website-audit.md) · [Legacy content inventory](content-inventory.md)
+
+The shared footer places the phone, fax, email and address on all public pages. The mobile menu shows the phone. Contact repeats phone and email actions, and Appointments, Patient Portal, Patient Information and Office Fees & Policies use the practice phone for existing assistance actions. About, Services Overview, service details, and Telepsychiatry get their shared contact details through the layout. The Office Fees & Policies catalog also seeds a plain-text telephone reference inside a patient response policy. The public page inserts the current telephone into that known legacy phrase at render time. The policy wording and stored revisions are preserved. Review custom policy copies containing separately entered numbers. The site has no deployment contact variables. Tebra owns its own destinations and the approved automatic scheduler behaviour.
+
+## Editing and publishing
+
+The release initializer imports the current approved contact data into the existing CMS revision tables. It skips any module that already has revision history. The private workspace supports draft edits, section previews, revision history and restore as draft. The existing media model continues to protect Homepage image references. This module introduces no standalone media collection, database table, manual production command or installation action. Practices can enter a weekly schedule after supplying their verified IANA timezone. Operating hours remain separate from Tebra appointment availability. The default hours show only the approved guidance.
+
+Telephone links require an international number and the display field must represent the same digits. The current North American national display is preserved. Email and fax can be omitted or hidden. Google Maps links are constructed by the application from the normalized office address on fixed provider paths. Changing the address invalidates any prior location confirmation. An administrator can explicitly review the resulting location. A restore to draft requires a fresh confirmation before eventual publication. Maps and telephone, email and direction links are inert inside drafts and historical previews. A manual Google Maps link in the admin form opens only when an administrator chooses to review the address.
+
+Owners can confirm and publish. Editors can save, preview and restore private drafts. The CMS version and address-derived map confirmation are checked before publication. MySQL supplies the full published contact presentation. The approved bundled values seed a new module, and a healthy uninitialized local development site can use them. Draft or historical contact values appear only in the corresponding private preview.
+
+## Telephone availability
+
+MySQL is authoritative for the complete contact revision. The private volume stores a signed envelope containing the dialable telephone, matching display value, published revision ID and handoff state. Contact guidance can be static and destination-free when its data is unavailable. The address, directions, map, email, fax, arrival guidance and weekly hours require a healthy read of the current published contact revision. The public Contact route, Appointments and Patient Portal remain reachable without database-backed sessions.
+
+The shared atomic file helper manages both handoffs. Telephone uses its own 0600 file at `storage/app/private/contact-phone/publication.json`, lock, signature domain and payload checks. Competing contact publications serialize on the contact lock. The CMS checks its version under the page row lock before the file can change. Tebra publications take their own lock and never acquire the contact lock. A request can read both confirmed sources independently. Drafts and the Website Settings and Homepage revision histories do not affect either handoff.
+
+For a telephone change, fsync the signed pending marker and directory before MySQL commits, then atomically replace the marker with the confirmed telephone and revision ID, and sync again. Abandon the write if the pending marker cannot be recorded durably. After a successful commit with a failed confirmation write, report that publication is awaiting handoff recovery. During an outage the pending marker suppresses both old and proposed numbers. Reconciliation reads the committed revision under the contact lock and confirms that value, including after a rollback or a lost commit acknowledgement. A contact revision that leaves both phone fields unchanged keeps the matching confirmed copy available until it can atomically record the new revision ID. If that write fails, the copy still represents the current telephone and readiness retries the metadata update.
+
+Release preparation, readiness checks, and healthy contact consumers reconcile from MySQL. Production readiness still checks MySQL, CMS initialization and the private volume. Startup compares the persisted telephone to the authoritative revision before accepting traffic. An app process may read the confirmed telephone from the volume when its database connection drops. A signature authenticates the file contents. Freshness depends on the pending-before-commit protocol, shared locking, and durable ordering on the same volume. Restoring a volume or database backup requires existing guarded startup against a consistent database and volume. A restored file must never be treated as current in isolation. Container replacement must retain the same volume and stable application key. The same App replica and private volume are required across replacements. A multi-instance deployment would need the same authoritative volume, atomic rename and reliable shared locks across all writers and readers. Key rotation invalidates the old copy. With MySQL healthy, automatic reconciliation signs a fresh copy with the new key. When MySQL cannot confirm it, an unavailable key or invalid signature suppresses the phone. A missing application key also fails the production startup checks.
+
+| Runtime state | Contact page | Appointments and Patient Portal |
+| --- | --- | --- |
+| MySQL healthy | Use the published contact revision | Use current published Tebra settings and current phone |
+| MySQL unavailable, both copies confirmed | 200 with the confirmed phone and limited office guidance | 200 with confirmed Tebra destinations and the confirmed phone |
+| MySQL unavailable, telephone pending, missing or invalid | 503 with a contact availability notice | 200 wherever the corresponding Tebra destination is confirmed. Omit the phone. |
+| MySQL unavailable, Tebra pending, missing or invalid | 200 with the confirmed phone | 200 with the confirmed phone and the appropriate Tebra availability notice |
+| MySQL unavailable, both copies unavailable | 503 with a patient-facing availability notice | 503 with patient-facing availability notices |
+
+The degraded shell keeps existing reduced navigation. CMS content routes continue returning the existing controlled 503 when required content cannot be established. During an external Tebra outage the scheduler keeps its automatic loading experience and external fallback while the phone remains available whenever confirmed. Reduced contact responses use `Cache-Control: no-store`. When a page has no confirmed way to provide its service, it returns 503 with `Retry-After`. `/live` remains independent. Production `/up` requires MySQL and both reconciled handoffs.

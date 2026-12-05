@@ -12,6 +12,11 @@
         @case('star') <path d="m12 2 3 6 7 .9-5 4.9 1.2 7L12 17.5l-6.2 3.3 1.2-7L2 8.9 9 8z"/> @break
         @case('shield') <path d="M12 22c5-2 8-5 8-11V6l-8-4-8 4v5c0 6 3 9 8 11Z"/> @break
         @case('image') <rect x="2.5" y="3" width="19" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 3.5 3 4-5 6 6"/> @break
+        @case('grid') <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/> @break
+        @case('link') <path d="m10 13 4-4m-6 6-1.5 1.5a3.5 3.5 0 0 1-5-5l5-5a3.5 3.5 0 0 1 5 0m4 3 1.5-1.5a3.5 3.5 0 0 1 5 5l-5 5a3.5 3.5 0 0 1-5 0"/> @break
+        @case('upload') <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/> @break
+        @case('download') <path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5"/> @break
+        @case('trash') <path d="M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/> @break
         @case('settings') <path d="M10 3h4l.7 2.6 2 .9 2.5-1.1 2 3.5-1.9 2 .2 2.3 2 1.9-2 3.5-2.7-.8-2 .9-.8 2.3h-4l-.7-2.6-2-.9-2.5 1.1-2-3.5 1.9-2-.2-2.3-2-1.9 2-3.5 2.7.8 2-.9z"/><circle cx="12" cy="12" r="3"/> @break
         @case('calendar') <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v5m10-5v5M3 10h18m-13 5h2"/> @break
         @case('pin') <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/> @break

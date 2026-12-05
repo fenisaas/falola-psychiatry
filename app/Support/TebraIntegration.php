@@ -22,12 +22,12 @@ final class TebraIntegration
         'd2oe0ra32qx05a.cloudfront.net',
     ];
 
-    public function __construct(private readonly Repository $config) {}
+    public function __construct(private readonly Repository $config, private readonly ?TebraPublication $publication = null) {}
 
     public function schedulerUrl(): ?string
     {
         return $this->validatedUrl(
-            $this->config->get('tebra.scheduler_url'),
+            $this->value('scheduling', 'url', 'scheduler_url'),
             self::SCHEDULER_HOSTS,
         );
     }
@@ -35,14 +35,14 @@ final class TebraIntegration
     public function portalUrl(): ?string
     {
         return $this->validatedUrl(
-            $this->config->get('tebra.portal_url'),
+            $this->value('portal', 'url', 'portal_url'),
             self::PORTAL_HOSTS,
         );
     }
 
     public function schedulerMode(): string
     {
-        $mode = $this->config->get('tebra.scheduler_mode');
+        $mode = $this->value('embed', 'mode', 'scheduler_mode');
 
         return in_array($mode, ['external', 'iframe'], true) ? $mode : 'external';
     }
@@ -68,7 +68,7 @@ final class TebraIntegration
     public function schedulerTimeoutMs(): int
     {
         $timeout = filter_var(
-            $this->config->get('tebra.scheduler_timeout_ms'),
+            $this->value('embed', 'timeout_ms', 'scheduler_timeout_ms'),
             FILTER_VALIDATE_INT,
         );
 
@@ -77,6 +77,19 @@ final class TebraIntegration
         }
 
         return min(max($timeout, self::MIN_TIMEOUT_MS), self::MAX_TIMEOUT_MS);
+    }
+
+    public function fallbackUrl(): ?string
+    {
+        return $this->validatedUrl($this->value('fallback', 'url', 'scheduler_url'), self::SCHEDULER_HOSTS)
+            ?? $this->schedulerUrl();
+    }
+
+    private function value(string $section, string $field, string $legacy): mixed
+    {
+        $published = $this->publication?->current();
+
+        return $published === null ? $this->config->get('tebra.'.$legacy) : ($published[$section][$field] ?? null);
     }
 
     /** @param list<string> $allowedHosts */

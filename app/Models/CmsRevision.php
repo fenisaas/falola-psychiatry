@@ -19,6 +19,12 @@ class CmsRevision extends Model
         return $this->belongsToMany(CmsMedia::class, 'cms_revision_media');
     }
 
+    /** @return BelongsTo<CmsPage, $this> */
+    public function page(): BelongsTo
+    {
+        return $this->belongsTo(CmsPage::class, 'cms_page_id');
+    }
+
     /** @return BelongsTo<Administrator, $this> */
     public function creator(): BelongsTo
     {

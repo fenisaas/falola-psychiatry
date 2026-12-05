@@ -1,26 +1,26 @@
-@extends('layouts.app')
+@extends(($adminPreview ?? false) ? 'admin.preview-layout' : 'layouts.app')
 
-@section('title', 'Telepsychiatry in Alabama | Falola Psychiatry Practice')
-@section('meta_description', 'Learn about interactive video and audio appointments from Falola Psychiatry Practice for patients physically located in Alabama.')
+@section('title', $content['seo']['title'])
+@section('meta_description', $content['seo']['description'])
 @section('canonical', route('telepsychiatry'))
 
 @section('content')
-    <section class="overflow-hidden bg-brand-ivory">
+    <section data-cms-section="hero" class="overflow-hidden bg-brand-ivory">
         <div class="mx-auto grid max-w-[90rem] lg:min-h-[27rem] lg:grid-cols-[0.88fr_1.12fr]">
             <div class="flex items-center px-5 py-14 sm:px-8 lg:px-14 lg:py-12 xl:px-20">
                 <div class="max-w-xl">
                     <h1 class="text-balance font-serif text-5xl font-normal leading-[0.98] tracking-[-0.035em] text-brand-green sm:text-6xl lg:text-[3.75rem]">
-                        Convenient Virtual Care
+                        {{ $content['hero']['heading'] }}
                     </h1>
                     <p class="mt-5 max-w-lg text-base leading-7 text-slate-800 sm:text-[1.0625rem]">
-                        Interactive video and audio appointments make it possible to connect from home or another private location while you are physically located in Alabama.
+                        {{ $content['hero']['text'] }}
                     </p>
                     <div class="mt-7 flex flex-col gap-3 sm:flex-row">
                         <x-site.button-link :href="route('appointments')" icon="calendar">
-                            Book an Appointment
+                            {{ $content['hero']['primary_label'] }}
                         </x-site.button-link>
                         <x-site.button-link href="#how-it-works" variant="outline" arrow>
-                            Learn How It Works
+                            {{ $content['hero']['secondary_label'] }}
                         </x-site.button-link>
                     </div>
                 </div>
@@ -29,8 +29,9 @@
             <div class="h-80 overflow-hidden sm:h-[26rem] lg:h-auto">
                 <img
                     class="size-full object-cover object-[50%_45%]"
-                    src="{{ asset('images/telepsychiatry/hero.webp') }}"
-                    alt="A person attending an online healthcare appointment from home."
+                    style="object-position: {{ $content['hero']['position_x'] }}% {{ $content['hero']['position_y'] }}%"
+                    src="{{ $imageUrl($content['hero']['image']) }}"
+                    alt="{{ $content['hero']['image']['alt'] }}"
                     width="2200"
                     height="1467"
                     fetchpriority="high"
@@ -39,14 +40,14 @@
         </div>
     </section>
 
-    <section class="bg-white px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
+    <section data-cms-section="benefits" class="bg-white px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
         <div class="mx-auto max-w-7xl">
             <div class="text-center">
                 <h2 class="text-balance font-serif text-4xl font-normal tracking-[-0.03em] text-brand-green sm:text-5xl">
-                    Why Choose Telepsychiatry?
+                    {{ $content['benefits']['heading'] }}
                 </h2>
                 <p class="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-700 sm:text-[1.0625rem]">
-                    Video and audio appointments can make it easier to access care from a familiar setting.
+                    {{ $content['benefits']['text'] }}
                 </p>
             </div>
 
@@ -58,9 +59,9 @@
                             <path stroke-linecap="round" d="M8 13h3m-3 3h6" />
                         </svg>
                     </span>
-                    <h3 class="mt-5 font-serif text-2xl font-normal text-brand-green">Greater Convenience</h3>
+                    <h3 class="mt-5 font-serif text-2xl font-normal text-brand-green">{{ $content['benefits']['cards'][0]['heading'] }}</h3>
                     <p class="mt-2 text-base leading-7 text-slate-700">
-                        Connect by video and audio from home or another appropriate private location.
+                        {{ $content['benefits']['cards'][0]['text'] }}
                     </p>
                 </article>
 
@@ -71,9 +72,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5V12l3 1.75" />
                         </svg>
                     </span>
-                    <h3 class="mt-5 font-serif text-2xl font-normal text-brand-green">Appointment Access</h3>
+                    <h3 class="mt-5 font-serif text-2xl font-normal text-brand-green">{{ $content['benefits']['cards'][1]['heading'] }}</h3>
                     <p class="mt-2 text-base leading-7 text-slate-700">
-                        Request an available appointment through the practice's established booking page.
+                        {{ $content['benefits']['cards'][1]['text'] }}
                     </p>
                 </article>
 
@@ -84,9 +85,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" />
                         </svg>
                     </span>
-                    <h3 class="mt-5 font-serif text-2xl font-normal text-brand-green">A Private Setting</h3>
+                    <h3 class="mt-5 font-serif text-2xl font-normal text-brand-green">{{ $content['benefits']['cards'][2]['heading'] }}</h3>
                     <p class="mt-2 text-base leading-7 text-slate-700">
-                        Prepare a quiet, private space and reliable video and audio equipment for your visit.
+                        {{ $content['benefits']['cards'][2]['text'] }}
                     </p>
                 </article>
 
@@ -98,22 +99,23 @@
                             <path stroke-linecap="round" d="M3.75 19c.3-3.2 2.3-5 5.25-5s4.95 1.8 5.25 5M14.5 14.25c3.15-.75 5.35 1.1 5.75 3.75" />
                         </svg>
                     </span>
-                    <h3 class="mt-5 font-serif text-2xl font-normal text-brand-green">Live Video and Audio</h3>
+                    <h3 class="mt-5 font-serif text-2xl font-normal text-brand-green">{{ $content['benefits']['cards'][3]['heading'] }}</h3>
                     <p class="mt-2 text-base leading-7 text-slate-700">
-                        Meet with the physician through real-time video and audio communication.
+                        {{ $content['benefits']['cards'][3]['text'] }}
                     </p>
                 </article>
             </div>
         </div>
     </section>
 
-    <section id="how-it-works" class="scroll-mt-24 bg-white px-5 pb-16 sm:px-8 lg:px-10 lg:pb-20">
+    <section data-cms-section="process" id="how-it-works" class="scroll-mt-24 bg-white px-5 pb-16 sm:px-8 lg:px-10 lg:pb-20">
         <div class="mx-auto grid max-w-7xl overflow-hidden rounded-3xl border border-brand-sand/70 bg-brand-ivory shadow-[0_18px_45px_rgba(31,50,42,0.1)] lg:grid-cols-[1.02fr_0.98fr]">
             <div class="min-h-80 lg:min-h-[28rem]">
                 <img
                     class="size-full object-cover object-center"
-                    src="{{ asset('images/telepsychiatry/how-it-works.webp') }}"
-                    alt="A person participating in a video appointment on a laptop."
+                    style="object-position: {{ $content['process']['position_x'] }}% {{ $content['process']['position_y'] }}%"
+                    src="{{ $imageUrl($content['process']['image']) }}"
+                    alt="{{ $content['process']['image']['alt'] }}"
                     width="2200"
                     height="1467"
                     loading="lazy"
@@ -123,32 +125,32 @@
             <div class="flex items-center px-7 py-10 sm:px-10 lg:px-12 lg:py-12">
                 <div>
                     <h2 class="text-balance font-serif text-4xl font-normal leading-tight tracking-[-0.03em] text-brand-green sm:text-5xl">
-                        A Simple Video Appointment Process
+                        {{ $content['process']['heading'] }}
                     </h2>
                     <p class="mt-4 text-base leading-7 text-slate-700">
-                        The practice's existing scheduling and day-of instructions guide each appointment.
+                        {{ $content['process']['text'] }}
                     </p>
 
                     <ol class="mt-7 space-y-6">
                         <li class="grid grid-cols-[2.75rem_1fr] gap-4">
                             <span class="grid size-11 place-items-center rounded-full border-[6px] border-[#e3eee7] bg-brand-green font-semibold text-white">1</span>
                             <div>
-                                <h3 class="font-serif text-xl font-normal text-brand-green">Schedule an Appointment</h3>
-                                <p class="mt-1 text-sm leading-6 text-slate-700">Use the appointment page to request an available time.</p>
+                                <h3 class="font-serif text-xl font-normal text-brand-green">{{ $content['process']['cards'][0]['heading'] }}</h3>
+                                <p class="mt-1 text-sm leading-6 text-slate-700">{{ $content['process']['cards'][0]['text'] }}</p>
                             </div>
                         </li>
                         <li class="grid grid-cols-[2.75rem_1fr] gap-4">
                             <span class="grid size-11 place-items-center rounded-full border-[6px] border-[#e3eee7] bg-brand-green font-semibold text-white">2</span>
                             <div>
-                                <h3 class="font-serif text-xl font-normal text-brand-green">Follow Appointment Instructions</h3>
-                                <p class="mt-1 text-sm leading-6 text-slate-700">Visit information is provided at the beginning of the appointment day.</p>
+                                <h3 class="font-serif text-xl font-normal text-brand-green">{{ $content['process']['cards'][1]['heading'] }}</h3>
+                                <p class="mt-1 text-sm leading-6 text-slate-700">{{ $content['process']['cards'][1]['text'] }}</p>
                             </div>
                         </li>
                         <li class="grid grid-cols-[2.75rem_1fr] gap-4">
                             <span class="grid size-11 place-items-center rounded-full border-[6px] border-[#e3eee7] bg-brand-green font-semibold text-white">3</span>
                             <div>
-                                <h3 class="font-serif text-xl font-normal text-brand-green">Join at the Scheduled Time</h3>
-                                <p class="mt-1 text-sm leading-6 text-slate-700">Use video and audio, and contact the practice if you experience technical problems.</p>
+                                <h3 class="font-serif text-xl font-normal text-brand-green">{{ $content['process']['cards'][2]['heading'] }}</h3>
+                                <p class="mt-1 text-sm leading-6 text-slate-700">{{ $content['process']['cards'][2]['text'] }}</p>
                             </div>
                         </li>
                     </ol>
@@ -179,19 +181,20 @@
 
     <section class="bg-white px-5 pb-16 sm:px-8 lg:px-10 lg:pb-20">
         <div class="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-            <div class="lg:pl-6">
+            <div class="lg:pl-6" data-cms-section="care">
                 <h2 class="text-balance font-serif text-4xl font-normal leading-tight tracking-[-0.03em] text-brand-green sm:text-5xl">
-                    Care From a Familiar Setting
+                    {{ $content['care']['heading'] }}
                 </h2>
                 <p class="mt-5 max-w-xl text-base leading-7 text-slate-700 sm:text-[1.0625rem]">
-                    Interactive video and audio can support access to psychiatric care from home. If suitable equipment is not available or an in-person visit is needed, the practice may recommend an office appointment.
+                    {{ $content['care']['text'] }}
                 </p>
             </div>
             <div class="overflow-hidden rounded-2xl">
                 <img
                     class="aspect-[16/7] w-full object-cover object-[50%_43%]"
-                    src="{{ asset('images/telepsychiatry/compassionate-care.webp') }}"
-                    alt="A person relaxing beside a sunlit window."
+                    style="object-position: {{ $content['care']['position_x'] }}% {{ $content['care']['position_y'] }}%"
+                    src="{{ $imageUrl($content['care']['image']) }}"
+                    alt="{{ $content['care']['image']['alt'] }}"
                     width="1800"
                     height="800"
                 >
@@ -199,11 +202,12 @@
         </div>
     </section>
 
-    <section class="relative isolate overflow-hidden">
+    <section data-cms-section="appointment" class="relative isolate overflow-hidden">
         <img
             class="absolute inset-0 -z-20 size-full object-cover object-center"
-            src="{{ asset('images/home/appointment-office.webp') }}"
-            alt=""
+                    style="object-position: {{ $content['appointment']['position_x'] }}% {{ $content['appointment']['position_y'] }}%"
+            src="{{ $imageUrl($content['appointment']['image']) }}"
+                    alt="{{ $content['appointment']['image']['alt'] }}"
             width="2172"
             height="724"
         >
@@ -212,17 +216,17 @@
         <div class="mx-auto flex max-w-7xl items-center justify-center px-5 py-16 text-center sm:px-8 lg:px-10">
             <div class="max-w-3xl">
                 <h2 class="text-balance font-serif text-4xl font-normal tracking-[-0.03em] text-brand-green sm:text-5xl">
-                    Schedule a Telepsychiatry Appointment
+                    {{ $content['appointment']['heading'] }}
                 </h2>
                 <p class="mx-auto mt-3 max-w-xl text-base leading-7 text-slate-800">
-                    Schedule an appointment or contact the office to learn more.
+                    {{ $content['appointment']['text'] }}
                 </p>
                 <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
                     <x-site.button-link :href="route('appointments')" icon="calendar">
-                        Book an Appointment
+                        {{ $content['appointment']['primary_label'] }}
                     </x-site.button-link>
                     <x-site.button-link :href="route('contact')" variant="outline" icon="phone">
-                        Contact Our Office
+                        {{ $content['appointment']['secondary_label'] }}
                     </x-site.button-link>
                 </div>
             </div>

@@ -1,11 +1,15 @@
-@extends('layouts.app')
+@extends(($integrationPreview ?? false) ? 'admin.preview-layout' : 'layouts.app')
 
 @section('title', 'Patient Portal | Falola Psychiatry Practice')
 @section('meta_description', 'Access the external Tebra/Kareo patient portal for Falola Psychiatry Practice.')
 @section('canonical', route('patient-portal'))
 
 @section('content')
-    <section class="bg-brand-ivory px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
+    @php
+        $contactDetails ??= request()->attributes->get('publishedContactDetails');
+        $contactPhone = $contactDetails === null && ($integrationPreview ?? false) ? config('practice.phone') : ($contactDetails['phone'] ?? null);
+    @endphp
+    <section class="bg-brand-ivory px-5 py-16 sm:px-8 lg:px-10 lg:py-24" data-integration-page>
         <div class="mx-auto max-w-5xl">
             <h1 class="text-balance font-serif text-5xl font-normal leading-[0.98] tracking-[-0.035em] text-brand-green sm:text-6xl lg:text-[4.5rem]">
                 Access the External Patient Portal
@@ -24,19 +28,23 @@
                         <x-site.button-link :href="$patientPortalUrl" arrow external>
                             Open Patient Portal
                         </x-site.button-link>
-                        <x-site.button-link href="tel:+16593466314" variant="outline" icon="phone">
-                            Call for Portal Help
-                        </x-site.button-link>
+                        @if ($contactPhone)
+                            <x-site.button-link :href="$contactPhone['href']" variant="outline" icon="phone">
+                                Call for Portal Help
+                            </x-site.button-link>
+                        @endif
                     </div>
                 @else
                     <h2 class="font-serif text-3xl font-normal text-brand-green sm:text-4xl">Portal Link Temporarily Unavailable</h2>
                     <p class="mt-3 max-w-2xl text-base leading-7 text-slate-700">
-                        The external portal destination is missing or could not be verified. Contact the office for assistance.
+                        The external portal is temporarily unavailable. {{ $contactPhone ? 'Please call the office for assistance.' : 'Please try again shortly.' }}
                     </p>
                     <div class="mt-7">
-                        <x-site.button-link href="tel:+16593466314" icon="phone">
-                            Call (659) 346-6314
-                        </x-site.button-link>
+                        @if ($contactPhone)
+                            <x-site.button-link :href="$contactPhone['href']" icon="phone">
+                                Call {{ $contactPhone['label'] }}
+                            </x-site.button-link>
+                        @endif
                     </div>
                 @endif
             </div>

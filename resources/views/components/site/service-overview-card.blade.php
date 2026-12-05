@@ -4,6 +4,7 @@
     'description',
     'image',
     'alt',
+    'imageUrl' => null,
     'position' => 'object-center',
 ])
 
@@ -14,7 +15,7 @@
     <div class="aspect-[16/9] overflow-hidden bg-slate-100 sm:aspect-auto">
         <img
             class="size-full object-cover {{ $position }} transition duration-300 group-hover:scale-[1.025]"
-            src="{{ asset('images/home/'.$image) }}"
+            src="{{ $imageUrl ?? asset('images/home/'.$image) }}"
             alt="{{ $alt }}"
             width="720"
             height="440"

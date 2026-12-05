@@ -5,20 +5,16 @@ namespace App\Providers;
 use App\Models\Administrator;
 use App\Support\AdminRole;
 use App\Support\TebraIntegration;
+use App\Support\TebraPublication;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\View\View as ViewInstance;
-use RuntimeException;
-use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(TebraIntegration::class, fn ($app): TebraIntegration => new TebraIntegration($app['config'], $app->make(TebraPublication::class)));
     }
 
     /**
@@ -39,16 +35,6 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        Event::listen(DiagnosingHealth::class, function (): void {
-            if ($this->app->isProduction()) {
-                try {
-                    DB::connection()->getPdo()->query('SELECT 1')->closeCursor();
-                } catch (Throwable) {
-                    throw new RuntimeException('The application database is unavailable.');
-                }
-            }
-        });
-
         $isOwner = fn (Administrator $administrator): bool => $administrator->active
             && ! $administrator->must_change_password && $administrator->role === AdminRole::Owner;
 
@@ -59,22 +45,28 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-website-content', fn (Administrator $administrator): bool => $administrator->active
             && ! $administrator->must_change_password && in_array($administrator->role, AdminRole::cases(), true));
 
-        RateLimiter::for('admin-login', fn (Request $request): array => [
-            Limit::perMinute(24)->by('ip:'.$request->ip()),
-            Limit::perMinute(15)->by('account:'.$this->emailLimiterKey($request)),
-            Limit::perMinute(5)->by($this->emailLimiterKey($request).':'.$request->ip()),
-        ]);
-        RateLimiter::for('admin-reset', fn (Request $request): array => [
-            Limit::perMinute(20)->by('ip:'.$request->ip()),
-            Limit::perMinute(5)->by('account:'.$this->emailLimiterKey($request)),
-        ]);
-        RateLimiter::for('admin-challenge', fn (Request $request): array => [
-            Limit::perMinute(20)->by('ip:'.$request->ip()),
-            Limit::perMinute(5)->by('challenge:'.$request->session()->get('admin.challenge.id', $request->session()->getId())),
-        ]);
-        RateLimiter::for('admin-security', fn (Request $request): Limit => Limit::perMinute(12)->by($request->user('admin')->getKey()));
-        RateLimiter::for('homepage-preview', fn (Request $request): Limit => Limit::perMinute(30)->by($request->user('admin')->getKey()));
-        RateLimiter::for('homepage-upload', fn (Request $request): Limit => Limit::perMinute(15)->by($request->user('admin')->getKey()));
+        $this->callAfterResolving(RateLimiter::class, function (RateLimiter $limiter): void {
+            $limiter->for('admin-login', fn (Request $request): array => [
+                Limit::perMinute(24)->by('ip:'.$request->ip()),
+                Limit::perMinute(15)->by('account:'.$this->emailLimiterKey($request)),
+                Limit::perMinute(5)->by($this->emailLimiterKey($request).':'.$request->ip()),
+            ]);
+            $limiter->for('admin-reset', fn (Request $request): array => [
+                Limit::perMinute(20)->by('ip:'.$request->ip()),
+                Limit::perMinute(5)->by('account:'.$this->emailLimiterKey($request)),
+            ]);
+            $limiter->for('admin-registration', fn (Request $request): array => [
+                Limit::perMinute(5)->by('ip:'.$request->ip()),
+                Limit::perMinute(30)->by('all'),
+            ]);
+            $limiter->for('admin-challenge', fn (Request $request): array => [
+                Limit::perMinute(20)->by('ip:'.$request->ip()),
+                Limit::perMinute(5)->by('challenge:'.$request->session()->get('admin.challenge.id', $request->session()->getId())),
+            ]);
+            $limiter->for('admin-security', fn (Request $request): Limit => Limit::perMinute(12)->by($request->user('admin')->getKey()));
+            $limiter->for('homepage-preview', fn (Request $request): Limit => Limit::perMinute(30)->by($request->user('admin')->getKey()));
+            $limiter->for('homepage-upload', fn (Request $request): Limit => Limit::perMinute(15)->by($request->user('admin')->getKey()));
+        });
 
         View::composer('components.site.navigation', function (ViewInstance $view) use ($tebra): void {
             $view->with('patientPortalUrl', $tebra->portalUrl());

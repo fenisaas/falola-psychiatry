@@ -383,7 +383,7 @@ class SiteRoutesTest extends TestCase
         $response
             ->assertOk()
             ->assertViewIs('services.show')
-            ->assertViewHas('service', fn (array $service): bool => $service['name'] === $name)
+            ->assertViewHas('content', fn (array $content): bool => $content['hero']['name'] === $name)
             ->assertSee('<h1', false)
             ->assertSee($name)
             ->assertSee($servicePage['overview_heading'])

@@ -20,14 +20,21 @@ class CreateAdministratorOwner extends Command
 
     public function handle(AdministratorAccounts $accounts): int
     {
+        if (app()->isProduction()) {
+            $this->error('Use the authorized browser setup for the first production Owner.');
+
+            return self::FAILURE;
+        }
+
         if (! $this->input->isInteractive()) {
             $this->error('Run this command in an interactive terminal.');
 
             return self::FAILURE;
         }
 
-        if (Administrator::query()->where('role', AdminRole::Owner->value)->exists()) {
-            $this->error('An owner account already exists.');
+        if ($accounts->initialOwnerEstablished()) {
+            $ownerExists = Administrator::query()->where('role', AdminRole::Owner->value)->exists();
+            $this->error($ownerExists ? 'An owner account already exists.' : 'Initial administrator setup is closed.');
 
             return self::FAILURE;
         }

@@ -1,3 +1,7 @@
+@php
+    $siteSettings = request()->attributes->get('websiteSettings') ?? app(\App\Support\WebsiteSettingsContent::class)->baseline();
+    $contactDetails ??= request()->attributes->get('publishedContactDetails') ?? app(\App\Support\ContactInformationContent::class)->unavailable();
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -9,6 +13,9 @@
         @endif
 
         <title>@yield('title', config('app.name'))</title>
+        @if ($siteSettings['favicon'])
+            <link rel="icon" type="image/png" href="{{ $siteSettings['favicon']['url'] }}">
+        @endif
 
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -18,12 +25,15 @@
             Skip to content
         </a>
 
-        <x-site.navigation />
+        <x-site.navigation :settings="$siteSettings" :contact-details="$contactDetails" />
 
         <main id="main-content">
+            @if ($siteSettings['degraded'])
+                <p class="mx-auto max-w-7xl px-5 py-3 text-sm leading-6 text-brand-green" role="status">Some site links and branding are temporarily unavailable. You can still use the contact, appointment, and patient portal pages.</p>
+            @endif
             @yield('content')
         </main>
 
-        <x-site.footer />
+        <x-site.footer :settings="$siteSettings" :contact-details="$contactDetails" />
     </body>
 </html>

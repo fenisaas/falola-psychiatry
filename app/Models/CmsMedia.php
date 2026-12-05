@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Storage;
 
@@ -33,6 +34,28 @@ class CmsMedia extends Model
 
         return preg_match('~\Acms/images/[a-f0-9-]{36}\.(?:jpg|png|webp)\z~', $this->path) === 1
             && Storage::disk($this->disk)->exists($this->path);
+    }
+
+    public function isPrivateUpload(): bool
+    {
+        return $this->disk !== 'bundled' && $this->disk === config('cms.media_disk')
+            && preg_match('~\Acms/images/[a-f0-9-]{36}\.(?:jpg|png|webp)\z~', $this->path) === 1;
+    }
+
+    public function hasStoredFile(): bool
+    {
+        return ($this->disk === 'bundled' || $this->isPrivateUpload()) && $this->isAvailable();
+    }
+
+    public function displayName(): string
+    {
+        return $this->original_name ?? basename($this->path);
+    }
+
+    /** @return BelongsTo<Administrator, $this> */
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(Administrator::class, 'uploaded_by');
     }
 
     public function url(bool $preview): string
